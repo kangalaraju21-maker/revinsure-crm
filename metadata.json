@@ -1,0 +1,8 @@
+{
+  "name": "REVINSURE",
+  "description": "Tata AIA Life Insurance — India's trusted life insurance provider offering term plans, ULIPs, guaranteed savings, retirement, health riders, and NRI protection.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

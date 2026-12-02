@@ -1,0 +1,1594 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailId(id) {
+      return id is string && id.size() >= 5 && id.size() <= 120 && id.matches('^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'kangalaraju21@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/advisors/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/advisors/$(request.auth.uid)).data.role == 'admin' &&
+        get(/databases/$(database)/documents/advisors/$(request.auth.uid)).data.active == true
+      );
+    }
+
+    function isActiveAdvisor() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/advisors/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/advisors/$(request.auth.uid)).data.active == true;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll([
+        'fullName',
+        'phone',
+        'email',
+        'age',
+        'planName',
+        'coverCrore',
+        'estimatedMonthly',
+        'isNri',
+        'source',
+        'stage',
+        'priority',
+        'assignedToUid',
+        'assignedToName',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'fullName',
+        'phone',
+        'email',
+        'age',
+        'planName',
+        'coverCrore',
+        'estimatedMonthly',
+        'isNri',
+        'source',
+        'stage',
+        'priority',
+        'assignedToUid',
+        'assignedToName',
+        'nextFollowUp',
+        'lastFollowUpAt',
+        'reminderEnabled',
+        'reminderTime',
+        'reminderNote',
+        'whatsappAutoStatus',
+        'campaignName',
+        'notesSummary',
+        'tagIds',
+        'whatsappNumber',
+        'leadStatus',
+        'whatsappConsent',
+        'referredBy',
+        'followUpCadence',
+        'customerReplyStatus',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+      data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[+0-9\\s\\-()]{8,20}$') &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+      data.age is int && data.age >= 18 && data.age <= 85 &&
+      data.planName is string && data.planName.size() >= 2 && data.planName.size() <= 100 &&
+      data.coverCrore is number && data.coverCrore >= 0.1 && data.coverCrore <= 100 &&
+      data.estimatedMonthly is number && data.estimatedMonthly >= 100 && data.estimatedMonthly <= 10000000 &&
+      data.isNri is bool &&
+      data.source in ['Hero Estimator', 'Plan Explorer', 'Calculator', 'WhatsApp AI', 'Manual Entry', 'Header CTA', 'Website Form', 'Facebook Ads', 'Instagram Ads', 'Google Forms', 'Referral'] &&
+      data.stage in ['new', 'contacted', 'kyc_medical', 'quote_sent', 'issued', 'lost'] &&
+      data.priority in ['high', 'medium', 'low'] &&
+      data.assignedToUid is string && data.assignedToUid.size() >= 1 && data.assignedToUid.size() <= 128 &&
+      data.assignedToName is string && data.assignedToName.size() >= 1 && data.assignedToName.size() <= 100 &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      (!('nextFollowUp' in data) || (data.nextFollowUp is string && data.nextFollowUp.size() <= 40)) &&
+      (!('lastFollowUpAt' in data) || (data.lastFollowUpAt is string && data.lastFollowUpAt.size() <= 40)) &&
+      (!('reminderEnabled' in data) || (data.reminderEnabled is bool)) &&
+      (!('reminderTime' in data) || (data.reminderTime is string && data.reminderTime.size() <= 40)) &&
+      (!('reminderNote' in data) || (data.reminderNote is string && data.reminderNote.size() <= 200)) &&
+      (!('whatsappAutoStatus' in data) || (data.whatsappAutoStatus is string && data.whatsappAutoStatus in ['idle', 'scheduled', 'sent'])) &&
+      (!('campaignName' in data) || (data.campaignName is string && data.campaignName.size() <= 140)) &&
+      (!('notesSummary' in data) || (data.notesSummary is string && data.notesSummary.size() <= 500)) &&
+      (!('tagIds' in data) || (data.tagIds is list && data.tagIds.size() <= 10 && (data.tagIds.size() == 0 || (data.tagIds[0] is string && data.tagIds[0].size() >= 1 && data.tagIds[0].size() <= 128)))) &&
+      (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 20)) &&
+      (!('leadStatus' in data) || (data.leadStatus is string && data.leadStatus in ['New', 'Contacted', 'Interested', 'Follow-up', 'Proposal', 'Converted', 'Not Interested'])) &&
+      (!('whatsappConsent' in data) || (data.whatsappConsent is bool)) &&
+      (!('referredBy' in data) || (data.referredBy is string && data.referredBy.size() <= 100)) &&
+      (!('followUpCadence' in data) || (data.followUpCadence is string && data.followUpCadence in ['day_1', 'day_3', 'day_5', 'day_7', 'custom'])) &&
+      (!('customerReplyStatus' in data) || (data.customerReplyStatus is string && data.customerReplyStatus in ['awaiting', 'replied', 'opted_out'])) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidInboundLead(data) {
+      return data.keys().hasAll([
+        'fullName',
+        'phone',
+        'email',
+        'age',
+        'planName',
+        'coverCrore',
+        'estimatedMonthly',
+        'isNri',
+        'source',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'fullName',
+        'phone',
+        'email',
+        'age',
+        'planName',
+        'coverCrore',
+        'estimatedMonthly',
+        'isNri',
+        'source',
+        'campaignName',
+        'notesSummary',
+        'createdAt'
+      ]) &&
+      data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+      data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[+0-9\\s\\-()]{8,20}$') &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+      data.age is int && data.age >= 18 && data.age <= 85 &&
+      data.planName is string && data.planName.size() >= 2 && data.planName.size() <= 100 &&
+      data.coverCrore is number && data.coverCrore >= 0.1 && data.coverCrore <= 100 &&
+      data.estimatedMonthly is number && data.estimatedMonthly >= 100 && data.estimatedMonthly <= 10000000 &&
+      data.isNri is bool &&
+      data.source in ['Hero Estimator', 'Plan Explorer', 'Calculator', 'WhatsApp AI', 'Manual Entry', 'Header CTA', 'Website Form', 'Facebook Ads', 'Instagram Ads'] &&
+      (!('campaignName' in data) || (data.campaignName is string && data.campaignName.size() <= 140)) &&
+      (!('notesSummary' in data) || (data.notesSummary is string && data.notesSummary.size() <= 500)) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidActivity(data, leadId) {
+      return data.keys().hasAll([
+        'leadId',
+        'activityType',
+        'summary',
+        'authorUid',
+        'authorName',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'leadId',
+        'activityType',
+        'summary',
+        'outcome',
+        'authorUid',
+        'authorName',
+        'createdAt'
+      ]) &&
+      data.leadId is string && data.leadId == leadId && isValidId(data.leadId) &&
+      data.activityType in ['call', 'whatsapp', 'email', 'note', 'stage_change'] &&
+      data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 600 &&
+      (!('outcome' in data) || (data.outcome is string && data.outcome.size() <= 120)) &&
+      data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+      data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidAdvisor(data) {
+      return data.keys().hasAll([
+        'uid',
+        'email',
+        'displayName',
+        'role',
+        'active',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid',
+        'email',
+        'displayName',
+        'role',
+        'active',
+        'territory',
+        'phone',
+        'designation',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+      data.role in ['admin', 'advisor', 'staff'] &&
+      data.active is bool &&
+      (!('territory' in data) || (data.territory is string && data.territory.size() <= 80)) &&
+      (!('phone' in data) || (data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[+0-9\\s\\-()]{8,20}$'))) &&
+      (!('designation' in data) || (data.designation is string && data.designation.size() <= 80)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTeamInvite(data, inviteId) {
+      return data.keys().hasAll([
+        'email',
+        'displayName',
+        'role',
+        'active',
+        'invitedByUid',
+        'invitedByName',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'email',
+        'displayName',
+        'role',
+        'active',
+        'territory',
+        'phone',
+        'designation',
+        'invitedByUid',
+        'invitedByName',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 120 && data.email == inviteId &&
+      data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+      data.role in ['admin', 'advisor', 'staff'] &&
+      data.active is bool &&
+      (!('territory' in data) || (data.territory is string && data.territory.size() <= 80)) &&
+      (!('phone' in data) || (data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[+0-9\\s\\-()]{8,20}$'))) &&
+      (!('designation' in data) || (data.designation is string && data.designation.size() <= 80)) &&
+      data.invitedByUid is string && data.invitedByUid.size() >= 1 && data.invitedByUid.size() <= 128 &&
+      data.invitedByName is string && data.invitedByName.size() >= 1 && data.invitedByName.size() <= 100 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidEmailTemplate(data) {
+      return data.keys().hasAll([
+        'name',
+        'stage',
+        'subject',
+        'body',
+        'isActive',
+        'autoFollowUpDays',
+        'createdByUid',
+        'createdByName',
+        'updatedByName',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name',
+        'stage',
+        'subject',
+        'body',
+        'isActive',
+        'autoFollowUpDays',
+        'createdByUid',
+        'createdByName',
+        'updatedByName',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+      data.stage in ['new', 'contacted', 'kyc_medical', 'quote_sent', 'issued', 'lost', 'follow_up'] &&
+      data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 180 &&
+      data.body is string && data.body.size() >= 10 && data.body.size() <= 2000 &&
+      data.isActive is bool &&
+      data.autoFollowUpDays is int && data.autoFollowUpDays >= 0 && data.autoFollowUpDays <= 90 &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 100 &&
+      data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 100 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCrmFile(data) {
+      return data.keys().hasAll([
+        'title',
+        'fileName',
+        'category',
+        'mimeType',
+        'fileSizeBytes',
+        'storageMode',
+        'leadId',
+        'leadName',
+        'assignedToUid',
+        'isTeamResource',
+        'uploadedByUid',
+        'uploadedByName',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title',
+        'fileName',
+        'category',
+        'mimeType',
+        'fileSizeBytes',
+        'storageMode',
+        'fileUrl',
+        'textContent',
+        'leadId',
+        'leadName',
+        'assignedToUid',
+        'isTeamResource',
+        'notes',
+        'uploadedByUid',
+        'uploadedByName',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+      data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180 &&
+      data.category in ['aadhaar', 'pan', 'photo', 'address_proof', 'income_proof', 'medical_reports', 'policy_copy', 'proposal_form', 'payment_receipt', 'kyc_document', 'quote_illustration', 'policy_brochure', 'lead_import_csv', 'medical_form', 'other'] &&
+      data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 120 &&
+      data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 10485760 &&
+      data.storageMode in ['server_file', 'external_link', 'inline_text'] &&
+      (!('fileUrl' in data) || (data.fileUrl is string && data.fileUrl.size() <= 500)) &&
+      (!('textContent' in data) || (data.textContent is string && data.textContent.size() <= 30000)) &&
+      data.leadId is string && data.leadId.size() <= 128 &&
+      data.leadName is string && data.leadName.size() <= 100 &&
+      data.assignedToUid is string && data.assignedToUid.size() >= 1 && data.assignedToUid.size() <= 128 &&
+      data.isTeamResource is bool &&
+      (data.isTeamResource == false || (data.leadId == '' && data.leadName == '')) &&
+      (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+      data.uploadedByUid is string && data.uploadedByUid.size() >= 1 && data.uploadedByUid.size() <= 128 &&
+      data.uploadedByName is string && data.uploadedByName.size() >= 1 && data.uploadedByName.size() <= 100 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPolicy(data) {
+      return data.keys().hasAll([
+        'policyNumber',
+        'customerName',
+        'phone',
+        'email',
+        'planName',
+        'sumAssuredCrore',
+        'annualPremium',
+        'paymentFrequency',
+        'status',
+        'issueDate',
+        'nextDueDate',
+        'nomineeName',
+        'nomineeRelation',
+        'commissionEarned',
+        'assignedToUid',
+        'assignedToName',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'policyNumber',
+        'leadId',
+        'customerName',
+        'phone',
+        'email',
+        'insuranceCompany',
+        'planName',
+        'policyTermYears',
+        'premiumPaymentTermYears',
+        'maturityDate',
+        'pendingPaymentAmount',
+        'sumAssuredCrore',
+        'annualPremium',
+        'paymentFrequency',
+        'status',
+        'issueDate',
+        'nextDueDate',
+        'lastPaymentDate',
+        'nomineeName',
+        'nomineeRelation',
+        'commissionEarned',
+        'assignedToUid',
+        'assignedToName',
+        'notes',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.policyNumber is string && data.policyNumber.size() >= 3 && data.policyNumber.size() <= 40 &&
+      (!('leadId' in data) || (data.leadId is string && data.leadId.size() <= 128)) &&
+      data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+      data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[+0-9\\s\\-()]{8,20}$') &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+      (!('insuranceCompany' in data) || (data.insuranceCompany is string && data.insuranceCompany.size() <= 80)) &&
+      data.planName is string && data.planName.size() >= 2 && data.planName.size() <= 100 &&
+      (!('policyTermYears' in data) || (data.policyTermYears is int && data.policyTermYears >= 1 && data.policyTermYears <= 100)) &&
+      (!('premiumPaymentTermYears' in data) || (data.premiumPaymentTermYears is int && data.premiumPaymentTermYears >= 1 && data.premiumPaymentTermYears <= 100)) &&
+      (!('maturityDate' in data) || (data.maturityDate is string && data.maturityDate.size() <= 40)) &&
+      (!('pendingPaymentAmount' in data) || (data.pendingPaymentAmount is number && data.pendingPaymentAmount >= 0 && data.pendingPaymentAmount <= 100000000)) &&
+      data.sumAssuredCrore is number && data.sumAssuredCrore >= 0.1 && data.sumAssuredCrore <= 100 &&
+      data.annualPremium is number && data.annualPremium >= 1000 && data.annualPremium <= 100000000 &&
+      data.paymentFrequency in ['monthly', 'quarterly', 'half_yearly', 'annual'] &&
+      data.status in ['active', 'grace_period', 'lapsed', 'matured'] &&
+      data.issueDate is string && data.issueDate.size() >= 4 && data.issueDate.size() <= 40 &&
+      data.nextDueDate is string && data.nextDueDate.size() >= 4 && data.nextDueDate.size() <= 40 &&
+      (!('lastPaymentDate' in data) || (data.lastPaymentDate is string && data.lastPaymentDate.size() <= 40)) &&
+      data.nomineeName is string && data.nomineeName.size() >= 2 && data.nomineeName.size() <= 100 &&
+      data.nomineeRelation is string && data.nomineeRelation.size() >= 2 && data.nomineeRelation.size() <= 60 &&
+      data.commissionEarned is number && data.commissionEarned >= 0 && data.commissionEarned <= 10000000 &&
+      data.assignedToUid is string && data.assignedToUid.size() >= 1 && data.assignedToUid.size() <= 128 &&
+      data.assignedToName is string && data.assignedToName.size() >= 1 && data.assignedToName.size() <= 100 &&
+      (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidClaim(data) {
+      return data.keys().hasAll([
+        'claimNumber',
+        'policyNumber',
+        'planName',
+        'customerName',
+        'claimantName',
+        'claimantRelation',
+        'claimantPhone',
+        'claimantEmail',
+        'claimType',
+        'amountClaimed',
+        'status',
+        'submittedDate',
+        'assignedToUid',
+        'assignedToName',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'claimNumber',
+        'policyId',
+        'policyNumber',
+        'planName',
+        'customerName',
+        'claimantName',
+        'claimantRelation',
+        'claimantPhone',
+        'claimantEmail',
+        'claimType',
+        'amountClaimed',
+        'status',
+        'submittedDate',
+        'settlementTargetDate',
+        'requiredDocsSummary',
+        'notes',
+        'assignedToUid',
+        'assignedToName',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.claimNumber is string && data.claimNumber.size() >= 3 && data.claimNumber.size() <= 40 &&
+      (!('policyId' in data) || (data.policyId is string && data.policyId.size() <= 128)) &&
+      data.policyNumber is string && data.policyNumber.size() >= 3 && data.policyNumber.size() <= 40 &&
+      data.planName is string && data.planName.size() >= 2 && data.planName.size() <= 100 &&
+      data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+      data.claimantName is string && data.claimantName.size() >= 2 && data.claimantName.size() <= 100 &&
+      data.claimantRelation is string && data.claimantRelation.size() >= 2 && data.claimantRelation.size() <= 60 &&
+      data.claimantPhone is string && data.claimantPhone.size() >= 8 && data.claimantPhone.size() <= 20 && data.claimantPhone.matches('^[+0-9\\s\\-()]{8,20}$') &&
+      data.claimantEmail is string && data.claimantEmail.size() >= 5 && data.claimantEmail.size() <= 120 &&
+      data.claimType in ['death', 'critical_illness', 'maturity', 'rider', 'express_4hr'] &&
+      data.amountClaimed is number && data.amountClaimed >= 1000 && data.amountClaimed <= 1000000000 &&
+      data.status in ['submitted', 'under_review', 'approved', 'settled'] &&
+      data.submittedDate is string && data.submittedDate.size() >= 4 && data.submittedDate.size() <= 40 &&
+      (!('settlementTargetDate' in data) || (data.settlementTargetDate is string && data.settlementTargetDate.size() <= 40)) &&
+      (!('requiredDocsSummary' in data) || (data.requiredDocsSummary is string && data.requiredDocsSummary.size() <= 300)) &&
+      (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+      data.assignedToUid is string && data.assignedToUid.size() >= 1 && data.assignedToUid.size() <= 128 &&
+      data.assignedToName is string && data.assignedToName.size() >= 1 && data.assignedToName.size() <= 100 &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidGrievance(data) {
+      return data.keys().hasAll([
+        'ticketNumber',
+        'customerName',
+        'phone',
+        'email',
+        'category',
+        'subject',
+        'description',
+        'priority',
+        'status',
+        'slaDueDate',
+        'assignedToUid',
+        'assignedToName',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ticketNumber',
+        'policyId',
+        'policyNumber',
+        'customerName',
+        'phone',
+        'email',
+        'category',
+        'subject',
+        'description',
+        'priority',
+        'status',
+        'slaDueDate',
+        'resolutionNotes',
+        'assignedToUid',
+        'assignedToName',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ticketNumber is string && data.ticketNumber.size() >= 3 && data.ticketNumber.size() <= 40 &&
+      (!('policyId' in data) || (data.policyId is string && data.policyId.size() <= 128)) &&
+      (!('policyNumber' in data) || (data.policyNumber is string && data.policyNumber.size() <= 40)) &&
+      data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+      data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[+0-9\\s\\-()]{8,20}$') &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+      data.category in ['billing', 'policy_servicing', 'nominee_update', 'claim_delay', 'mis_selling', 'portal_access'] &&
+      data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 160 &&
+      data.description is string && data.description.size() >= 3 && data.description.size() <= 800 &&
+      data.priority in ['high', 'medium', 'low'] &&
+      data.status in ['open', 'in_progress', 'resolved', 'escalated'] &&
+      data.slaDueDate is string && data.slaDueDate.size() >= 4 && data.slaDueDate.size() <= 40 &&
+      (!('resolutionNotes' in data) || (data.resolutionNotes is string && data.resolutionNotes.size() <= 500)) &&
+      data.assignedToUid is string && data.assignedToUid.size() >= 1 && data.assignedToUid.size() <= 128 &&
+      data.assignedToName is string && data.assignedToName.size() >= 1 && data.assignedToName.size() <= 100 &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidLeadTag(data) {
+      return data.keys().hasAll([
+        'name',
+        'color',
+        'isTeamTag',
+        'createdByUid',
+        'createdByName',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name',
+        'color',
+        'isTeamTag',
+        'createdByUid',
+        'createdByName',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 32 &&
+      data.color in ['crimson', 'cobalt', 'emerald', 'amber', 'violet', 'slate', 'teal', 'rose'] &&
+      data.isTeamTag is bool &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 100 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && existing().createdByUid == request.auth.uid)
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && resource.data.createdByUid == request.auth.uid);
+
+      allow create: if isValidId(leadId) &&
+        isVerifiedUser() &&
+        isValidLead(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isActiveAdvisor() && incoming().assignedToUid == request.auth.uid) ||
+          (incoming().stage == 'new' && incoming().assignedToUid == request.auth.uid)
+        );
+
+      allow update: if isValidId(leadId) &&
+        isVerifiedUser() &&
+        isValidLead(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveAdvisor() &&
+            existing().assignedToUid == request.auth.uid &&
+            !(existing().stage in ['issued', 'lost']) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName',
+              'phone',
+              'email',
+              'age',
+              'planName',
+              'coverCrore',
+              'estimatedMonthly',
+              'isNri',
+              'source',
+              'stage',
+              'leadStatus',
+              'priority',
+              'nextFollowUp',
+              'lastFollowUpAt',
+              'reminderEnabled',
+              'reminderTime',
+              'reminderNote',
+              'whatsappAutoStatus',
+              'whatsappNumber',
+              'whatsappConsent',
+              'referredBy',
+              'followUpCadence',
+              'customerReplyStatus',
+              'notesSummary',
+              'tagIds',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(leadId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && (existing().assignedToUid == request.auth.uid || existing().createdByUid == request.auth.uid))
+      );
+
+      match /activities/{activityId} {
+        allow get: if isValidId(leadId) && isValidId(activityId) && (
+          isAdmin() ||
+          (
+            isActiveAdvisor() &&
+            exists(/databases/$(database)/documents/leads/$(leadId)) &&
+            get(/databases/$(database)/documents/leads/$(leadId)).data.assignedToUid == request.auth.uid
+          )
+        );
+
+        allow list: if isBootstrappedAdmin() ||
+          (isVerifiedUser() && resource.data.authorUid == request.auth.uid);
+
+        allow create: if isValidId(leadId) &&
+          isValidId(activityId) &&
+          isVerifiedUser() &&
+          isValidActivity(incoming(), leadId) &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/leads/$(leadId)) && (
+            isAdmin() ||
+            (
+              isActiveAdvisor() &&
+              get(/databases/$(database)/documents/leads/$(leadId)).data.assignedToUid == request.auth.uid
+            )
+          );
+
+        allow update: if false;
+        allow delete: if isValidId(leadId) && isValidId(activityId) && isAdmin();
+      }
+    }
+
+    match /advisors/{advisorId} {
+      allow get: if isValidId(advisorId) && (
+        isAdmin() ||
+        (isVerifiedUser() && advisorId == request.auth.uid)
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(advisorId) &&
+        isVerifiedUser() &&
+        isValidAdvisor(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            advisorId == request.auth.uid &&
+            incoming().uid == request.auth.uid &&
+            incoming().email == request.auth.token.email &&
+            exists(/databases/$(database)/documents/team_invites/$(request.auth.token.email.lower())) &&
+            get(/databases/$(database)/documents/team_invites/$(request.auth.token.email.lower())).data.active == true &&
+            incoming().role == get(/databases/$(database)/documents/team_invites/$(request.auth.token.email.lower())).data.role &&
+            incoming().active == true
+          ) ||
+          (
+            advisorId == request.auth.uid &&
+            incoming().uid == request.auth.uid &&
+            incoming().email == request.auth.token.email &&
+            incoming().role in ['advisor', 'staff'] &&
+            incoming().active == false
+          )
+        );
+
+      allow update: if isValidId(advisorId) &&
+        isVerifiedUser() &&
+        isValidAdvisor(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            advisorId == request.auth.uid &&
+            exists(/databases/$(database)/documents/team_invites/$(request.auth.token.email.lower())) &&
+            get(/databases/$(database)/documents/team_invites/$(request.auth.token.email.lower())).data.active == true &&
+            incoming().role == get(/databases/$(database)/documents/team_invites/$(request.auth.token.email.lower())).data.role &&
+            incoming().active == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['role', 'active', 'displayName', 'territory', 'phone', 'designation', 'updatedAt'])
+          ) ||
+          (
+            advisorId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'territory', 'phone', 'designation', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(advisorId) && isAdmin();
+    }
+
+    match /team_invites/{inviteId} {
+      allow get: if isValidEmailId(inviteId) && (
+        isAdmin() ||
+        (isVerifiedUser() && inviteId == request.auth.token.email.lower())
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.email == request.auth.token.email.lower());
+
+      allow create: if isValidEmailId(inviteId) &&
+        isAdmin() &&
+        isValidTeamInvite(incoming(), inviteId) &&
+        incoming().invitedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidEmailId(inviteId) &&
+        isAdmin() &&
+        isValidTeamInvite(incoming(), inviteId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isValidEmailId(inviteId) && isAdmin();
+    }
+
+    match /inbound_leads/{inboundId} {
+      allow get: if isValidId(inboundId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(inboundId) &&
+        isValidInboundLead(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(inboundId) && isAdmin();
+    }
+
+    match /email_templates/{templateId} {
+      allow get: if isValidId(templateId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().isActive == true) ||
+        (isVerifiedUser() && existing().createdByUid == request.auth.uid)
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.isActive == true) ||
+        (isVerifiedUser() && resource.data.createdByUid == request.auth.uid);
+
+      allow create: if isValidId(templateId) &&
+        isVerifiedUser() &&
+        (isAdmin() || isActiveAdvisor()) &&
+        isValidEmailTemplate(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(templateId) &&
+        isVerifiedUser() &&
+        isValidEmailTemplate(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveAdvisor() &&
+            existing().createdByUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'stage',
+              'subject',
+              'body',
+              'isActive',
+              'autoFollowUpDays',
+              'updatedByName',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(templateId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().createdByUid == request.auth.uid)
+      );
+    }
+
+    match /crm_files/{fileId} {
+      allow get: if isValidId(fileId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && (existing().isTeamResource == true || existing().assignedToUid == request.auth.uid)) ||
+        (isVerifiedUser() && existing().uploadedByUid == request.auth.uid)
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.uploadedByUid == request.auth.uid) ||
+        (isVerifiedUser() && resource.data.assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && resource.data.isTeamResource == true);
+
+      allow create: if isValidId(fileId) &&
+        isVerifiedUser() &&
+        (isAdmin() || isActiveAdvisor()) &&
+        isValidCrmFile(incoming()) &&
+        incoming().uploadedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          incoming().isTeamResource == true ||
+          incoming().assignedToUid == request.auth.uid
+        );
+
+      allow update: if isValidId(fileId) &&
+        isVerifiedUser() &&
+        isValidCrmFile(incoming()) &&
+        incoming().uploadedByUid == existing().uploadedByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().leadId == existing().leadId &&
+        incoming().isTeamResource == existing().isTeamResource &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveAdvisor() &&
+            existing().uploadedByUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'category',
+              'notes',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(fileId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().uploadedByUid == request.auth.uid)
+      );
+    }
+
+    match /policies/{policyId} {
+      allow get: if isValidId(policyId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && existing().createdByUid == request.auth.uid)
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && resource.data.createdByUid == request.auth.uid);
+
+      allow create: if isValidId(policyId) &&
+        isVerifiedUser() &&
+        (isAdmin() || isActiveAdvisor()) &&
+        isValidPolicy(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          incoming().assignedToUid == request.auth.uid
+        );
+
+      allow update: if isValidId(policyId) &&
+        isVerifiedUser() &&
+        isValidPolicy(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveAdvisor() &&
+            existing().assignedToUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'customerName',
+              'phone',
+              'email',
+              'insuranceCompany',
+              'planName',
+              'policyTermYears',
+              'premiumPaymentTermYears',
+              'maturityDate',
+              'pendingPaymentAmount',
+              'sumAssuredCrore',
+              'annualPremium',
+              'paymentFrequency',
+              'status',
+              'issueDate',
+              'nextDueDate',
+              'lastPaymentDate',
+              'nomineeName',
+              'nomineeRelation',
+              'commissionEarned',
+              'notes',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(policyId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && (existing().assignedToUid == request.auth.uid || existing().createdByUid == request.auth.uid))
+      );
+    }
+
+    match /claims/{claimId} {
+      allow get: if isValidId(claimId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && existing().createdByUid == request.auth.uid)
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && resource.data.createdByUid == request.auth.uid);
+
+      allow create: if isValidId(claimId) &&
+        isVerifiedUser() &&
+        (isAdmin() || isActiveAdvisor()) &&
+        isValidClaim(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          incoming().assignedToUid == request.auth.uid
+        );
+
+      allow update: if isValidId(claimId) &&
+        isVerifiedUser() &&
+        isValidClaim(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveAdvisor() &&
+            existing().assignedToUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'claimantName',
+              'claimantRelation',
+              'claimantPhone',
+              'claimantEmail',
+              'claimType',
+              'amountClaimed',
+              'status',
+              'settlementTargetDate',
+              'requiredDocsSummary',
+              'notes',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(claimId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && (existing().assignedToUid == request.auth.uid || existing().createdByUid == request.auth.uid))
+      );
+    }
+
+    match /grievances/{grievanceId} {
+      allow get: if isValidId(grievanceId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && existing().createdByUid == request.auth.uid)
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && resource.data.createdByUid == request.auth.uid);
+
+      allow create: if isValidId(grievanceId) &&
+        isVerifiedUser() &&
+        (isAdmin() || isActiveAdvisor()) &&
+        isValidGrievance(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          incoming().assignedToUid == request.auth.uid
+        );
+
+      allow update: if isValidId(grievanceId) &&
+        isVerifiedUser() &&
+        isValidGrievance(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveAdvisor() &&
+            existing().assignedToUid == request.auth.uid &&
+            existing().status != 'resolved' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'category',
+              'subject',
+              'description',
+              'priority',
+              'status',
+              'slaDueDate',
+              'resolutionNotes',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(grievanceId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && (existing().assignedToUid == request.auth.uid || existing().createdByUid == request.auth.uid))
+      );
+    }
+
+    match /lead_tags/{tagId} {
+      allow get: if isValidId(tagId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().isTeamTag == true) ||
+        (isVerifiedUser() && existing().createdByUid == request.auth.uid)
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.isTeamTag == true) ||
+        (isVerifiedUser() && resource.data.createdByUid == request.auth.uid);
+
+      allow create: if isValidId(tagId) &&
+        isVerifiedUser() &&
+        (isAdmin() || isActiveAdvisor()) &&
+        isValidLeadTag(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(tagId) &&
+        isVerifiedUser() &&
+        isValidLeadTag(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveAdvisor() &&
+            existing().createdByUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'color',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(tagId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().createdByUid == request.auth.uid)
+      );
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll([
+        'fullName',
+        'phone',
+        'email',
+        'assignedToUid',
+        'assignedToName',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'fullName',
+        'phone',
+        'whatsappNumber',
+        'email',
+        'dateOfBirth',
+        'anniversaryDate',
+        'age',
+        'gender',
+        'address',
+        'city',
+        'occupation',
+        'annualIncome',
+        'familyDetails',
+        'nomineeName',
+        'nomineeRelation',
+        'previousPoliciesSummary',
+        'whatsappConsent',
+        'notes',
+        'assignedToUid',
+        'assignedToName',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+      data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[+0-9\\s\\-()]{8,20}$') &&
+      (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 20)) &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+      (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 20)) &&
+      (!('anniversaryDate' in data) || (data.anniversaryDate is string && data.anniversaryDate.size() <= 20)) &&
+      (!('age' in data) || (data.age is int && data.age >= 0 && data.age <= 110)) &&
+      (!('gender' in data) || (data.gender is string && data.gender in ['Male', 'Female', 'Other'])) &&
+      (!('address' in data) || (data.address is string && data.address.size() <= 240)) &&
+      (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+      (!('occupation' in data) || (data.occupation is string && data.occupation.size() <= 100)) &&
+      (!('annualIncome' in data) || (data.annualIncome is number && data.annualIncome >= 0 && data.annualIncome <= 1000000000)) &&
+      (!('familyDetails' in data) || (data.familyDetails is string && data.familyDetails.size() <= 400)) &&
+      (!('nomineeName' in data) || (data.nomineeName is string && data.nomineeName.size() <= 100)) &&
+      (!('nomineeRelation' in data) || (data.nomineeRelation is string && data.nomineeRelation.size() <= 60)) &&
+      (!('previousPoliciesSummary' in data) || (data.previousPoliciesSummary is string && data.previousPoliciesSummary.size() <= 400)) &&
+      (!('whatsappConsent' in data) || (data.whatsappConsent is bool)) &&
+      (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+      data.assignedToUid is string && data.assignedToUid.size() >= 1 && data.assignedToUid.size() <= 128 &&
+      data.assignedToName is string && data.assignedToName.size() >= 1 && data.assignedToName.size() <= 100 &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && existing().createdByUid == request.auth.uid)
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && resource.data.createdByUid == request.auth.uid);
+
+      allow create: if isValidId(customerId) &&
+        isVerifiedUser() &&
+        (isAdmin() || isActiveAdvisor()) &&
+        isValidCustomer(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          incoming().assignedToUid == request.auth.uid
+        );
+
+      allow update: if isValidId(customerId) &&
+        isVerifiedUser() &&
+        isValidCustomer(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveAdvisor() &&
+            existing().assignedToUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName',
+              'phone',
+              'whatsappNumber',
+              'email',
+              'dateOfBirth',
+              'anniversaryDate',
+              'age',
+              'gender',
+              'address',
+              'city',
+              'occupation',
+              'annualIncome',
+              'familyDetails',
+              'nomineeName',
+              'nomineeRelation',
+              'previousPoliciesSummary',
+              'whatsappConsent',
+              'notes',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(customerId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && (existing().assignedToUid == request.auth.uid || existing().createdByUid == request.auth.uid))
+      );
+    }
+
+    function isValidInsuranceProduct(data) {
+      return data.keys().hasAll([
+        'name',
+        'insuranceCompany',
+        'category',
+        'startingPremiumMonthly',
+        'isActive',
+        'createdByUid',
+        'createdByName',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name',
+        'insuranceCompany',
+        'category',
+        'uin',
+        'entryAge',
+        'coverMax',
+        'startingPremiumMonthly',
+        'policyTermOptions',
+        'commissionRatePct',
+        'tagline',
+        'taxBenefit',
+        'highlightsText',
+        'nriEligible',
+        'isActive',
+        'createdByUid',
+        'createdByName',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+      data.insuranceCompany is string && data.insuranceCompany.size() >= 2 && data.insuranceCompany.size() <= 80 &&
+      data.category in ['protection', 'life', 'savings', 'guaranteed', 'child', 'retirement', 'investment', 'other'] &&
+      (!('uin' in data) || (data.uin is string && data.uin.size() <= 40)) &&
+      (!('entryAge' in data) || (data.entryAge is string && data.entryAge.size() <= 40)) &&
+      (!('coverMax' in data) || (data.coverMax is string && data.coverMax.size() <= 60)) &&
+      data.startingPremiumMonthly is number && data.startingPremiumMonthly >= 50 && data.startingPremiumMonthly <= 10000000 &&
+      (!('policyTermOptions' in data) || (data.policyTermOptions is string && data.policyTermOptions.size() <= 80)) &&
+      (!('commissionRatePct' in data) || (data.commissionRatePct is number && data.commissionRatePct >= 0 && data.commissionRatePct <= 60)) &&
+      (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 200)) &&
+      (!('taxBenefit' in data) || (data.taxBenefit is string && data.taxBenefit.size() <= 200)) &&
+      (!('highlightsText' in data) || (data.highlightsText is string && data.highlightsText.size() <= 500)) &&
+      (!('nriEligible' in data) || (data.nriEligible is bool)) &&
+      data.isActive is bool &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 100 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().isActive == true) ||
+        (isVerifiedUser() && existing().createdByUid == request.auth.uid)
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.isActive == true) ||
+        (isVerifiedUser() && resource.data.createdByUid == request.auth.uid);
+
+      allow create: if isValidId(productId) &&
+        isVerifiedUser() &&
+        (isAdmin() || isActiveAdvisor()) &&
+        isValidInsuranceProduct(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(productId) &&
+        isVerifiedUser() &&
+        isValidInsuranceProduct(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveAdvisor() &&
+            existing().createdByUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'insuranceCompany',
+              'category',
+              'uin',
+              'entryAge',
+              'coverMax',
+              'startingPremiumMonthly',
+              'policyTermOptions',
+              'commissionRatePct',
+              'tagline',
+              'taxBenefit',
+              'highlightsText',
+              'nriEligible',
+              'isActive',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(productId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().createdByUid == request.auth.uid)
+      );
+    }
+
+    function isValidPolicyPayment(data) {
+      return data.keys().hasAll([
+        'receiptNumber',
+        'policyNumber',
+        'customerName',
+        'phone',
+        'planName',
+        'amount',
+        'dueDate',
+        'paymentMode',
+        'status',
+        'assignedToUid',
+        'assignedToName',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'receiptNumber',
+        'policyId',
+        'policyNumber',
+        'customerName',
+        'phone',
+        'insuranceCompany',
+        'planName',
+        'amount',
+        'paymentDate',
+        'dueDate',
+        'paymentMode',
+        'status',
+        'notes',
+        'assignedToUid',
+        'assignedToName',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.receiptNumber is string && data.receiptNumber.size() >= 3 && data.receiptNumber.size() <= 50 &&
+      (!('policyId' in data) || (data.policyId is string && data.policyId.size() <= 128)) &&
+      data.policyNumber is string && data.policyNumber.size() >= 3 && data.policyNumber.size() <= 40 &&
+      data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+      data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[+0-9\\s\\-()]{8,20}$') &&
+      (!('insuranceCompany' in data) || (data.insuranceCompany is string && data.insuranceCompany.size() <= 80)) &&
+      data.planName is string && data.planName.size() >= 2 && data.planName.size() <= 100 &&
+      data.amount is number && data.amount >= 100 && data.amount <= 100000000 &&
+      (!('paymentDate' in data) || (data.paymentDate is string && data.paymentDate.size() <= 40)) &&
+      data.dueDate is string && data.dueDate.size() >= 4 && data.dueDate.size() <= 40 &&
+      data.paymentMode in ['UPI', 'NRE / NetBanking', 'Card', 'Auto-Debit / NACH', 'Cheque'] &&
+      data.status in ['paid', 'pending', 'overdue'] &&
+      (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+      data.assignedToUid is string && data.assignedToUid.size() >= 1 && data.assignedToUid.size() <= 128 &&
+      data.assignedToName is string && data.assignedToName.size() >= 1 && data.assignedToName.size() <= 100 &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && existing().createdByUid == request.auth.uid)
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && resource.data.createdByUid == request.auth.uid);
+
+      allow create: if isValidId(paymentId) &&
+        isVerifiedUser() &&
+        (isAdmin() || isActiveAdvisor()) &&
+        isValidPolicyPayment(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          incoming().assignedToUid == request.auth.uid
+        );
+
+      allow update: if isValidId(paymentId) &&
+        isVerifiedUser() &&
+        isValidPolicyPayment(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveAdvisor() &&
+            existing().assignedToUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'amount',
+              'paymentDate',
+              'dueDate',
+              'paymentMode',
+              'status',
+              'notes',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(paymentId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && (existing().assignedToUid == request.auth.uid || existing().createdByUid == request.auth.uid))
+      );
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll([
+        'customerName',
+        'phone',
+        'appointmentDate',
+        'appointmentTime',
+        'channel',
+        'topic',
+        'status',
+        'assignedToUid',
+        'assignedToName',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'customerName',
+        'phone',
+        'email',
+        'appointmentDate',
+        'appointmentTime',
+        'channel',
+        'topic',
+        'status',
+        'notes',
+        'assignedToUid',
+        'assignedToName',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+      data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[+0-9\\s\\-()]{8,20}$') &&
+      (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+      data.appointmentDate is string && data.appointmentDate.size() >= 4 && data.appointmentDate.size() <= 20 &&
+      data.appointmentTime is string && data.appointmentTime.size() >= 2 && data.appointmentTime.size() <= 20 &&
+      data.channel in ['Video KYC', 'Phone Consultation', 'Branch Visit', 'Home Visit'] &&
+      data.topic is string && data.topic.size() >= 2 && data.topic.size() <= 160 &&
+      data.status in ['scheduled', 'completed', 'cancelled'] &&
+      (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+      data.assignedToUid is string && data.assignedToUid.size() >= 1 && data.assignedToUid.size() <= 128 &&
+      data.assignedToName is string && data.assignedToName.size() >= 1 && data.assignedToName.size() <= 100 &&
+      data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    match /appointments/{appointmentId} {
+      allow get: if isValidId(appointmentId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && existing().assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && existing().createdByUid == request.auth.uid)
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.assignedToUid == request.auth.uid) ||
+        (isVerifiedUser() && resource.data.createdByUid == request.auth.uid);
+
+      allow create: if isValidId(appointmentId) &&
+        isVerifiedUser() &&
+        (isAdmin() || isActiveAdvisor()) &&
+        isValidAppointment(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          incoming().assignedToUid == request.auth.uid
+        );
+
+      allow update: if isValidId(appointmentId) &&
+        isVerifiedUser() &&
+        isValidAppointment(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveAdvisor() &&
+            existing().assignedToUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'customerName',
+              'phone',
+              'email',
+              'appointmentDate',
+              'appointmentTime',
+              'channel',
+              'topic',
+              'status',
+              'notes',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(appointmentId) && (
+        isAdmin() ||
+        (isActiveAdvisor() && (existing().assignedToUid == request.auth.uid || existing().createdByUid == request.auth.uid))
+      );
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+        'action',
+        'module',
+        'actorUid',
+        'actorName',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'action',
+        'module',
+        'entityName',
+        'details',
+        'actorUid',
+        'actorName',
+        'actorEmail',
+        'createdAt'
+      ]) &&
+      data.action is string && data.action.size() >= 2 && data.action.size() <= 60 &&
+      data.module is string && data.module.size() >= 2 && data.module.size() <= 60 &&
+      (!('entityName' in data) || (data.entityName is string && data.entityName.size() <= 120)) &&
+      (!('details' in data) || (data.details is string && data.details.size() <= 400)) &&
+      data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+      data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100 &&
+      (!('actorEmail' in data) || (data.actorEmail is string && data.actorEmail.size() <= 120)) &&
+      data.createdAt is timestamp;
+    }
+
+    match /crm_audit_logs/{logId} {
+      allow get: if isValidId(logId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().actorUid == request.auth.uid)
+      );
+
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.actorUid == request.auth.uid);
+
+      allow create: if isValidId(logId) &&
+        isVerifiedUser() &&
+        (isAdmin() || isActiveAdvisor()) &&
+        isValidAuditLog(incoming()) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+  }
+}

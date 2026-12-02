@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+:root {
+  --font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Deep Blue, White, Red & Light Grey Executive Theme (WCAG AA compliant) */
+  --primary: 356 80% 47%;
+  --primary-foreground: 0 0% 100%;
+  --background: 220 14% 92%;
+  --foreground: 221 76% 18%;
+  --card: 220 18% 97%;
+  --card-foreground: 221 76% 18%;
+  --muted: 220 14% 88%;
+  --muted-foreground: 220 26% 36%;
+  --accent: 221 72% 28%;
+  --accent-foreground: 0 0% 100%;
+  --border: 220 15% 81%;
+  --navy: 221 76% 18%;
+  --navy-foreground: 0 0% 100%;
+  --success: 158 64% 34%;
+  --success-foreground: 0 0% 100%;
+  --warning: 36 88% 43%;
+  --warning-foreground: 0 0% 100%;
+  --danger: 356 80% 47%;
+  --danger-foreground: 0 0% 100%;
+  --whatsapp: 142 68% 33%;
+  --whatsapp-foreground: 0 0% 100%;
+  --ring: 356 80% 47%;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-heading: var(--font-heading);
+  --font-mono: var(--font-mono);
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-border: hsl(var(--border));
+  --color-navy: hsl(var(--navy));
+  --color-navy-foreground: hsl(var(--navy-foreground));
+  --color-success: hsl(var(--success));
+  --color-success-foreground: hsl(var(--success-foreground));
+  --color-warning: hsl(var(--warning));
+  --color-warning-foreground: hsl(var(--warning-foreground));
+  --color-danger: hsl(var(--danger));
+  --color-danger-foreground: hsl(var(--danger-foreground));
+  --color-whatsapp: hsl(var(--whatsapp));
+  --color-whatsapp-foreground: hsl(var(--whatsapp-foreground));
+  --color-ring: hsl(var(--ring));
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-heading {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

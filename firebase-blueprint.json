@@ -1,0 +1,1377 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "Insurance prospect or policyholder lead captured from quote forms or created in the CRM.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[+0-9\\s\\-()]{8,20}$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "age": {
+          "type": "integer"
+        },
+        "planName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "coverCrore": {
+          "type": "number"
+        },
+        "estimatedMonthly": {
+          "type": "number"
+        },
+        "isNri": {
+          "type": "boolean"
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "Hero Estimator",
+            "Plan Explorer",
+            "Calculator",
+            "WhatsApp AI",
+            "Manual Entry",
+            "Header CTA",
+            "Website Form",
+            "Facebook Ads",
+            "Instagram Ads",
+            "Google Forms",
+            "Referral"
+          ]
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "new",
+            "contacted",
+            "kyc_medical",
+            "quote_sent",
+            "issued",
+            "lost"
+          ]
+        },
+        "leadStatus": {
+          "type": "string",
+          "enum": [
+            "New",
+            "Contacted",
+            "Interested",
+            "Follow-up",
+            "Proposal",
+            "Converted",
+            "Not Interested"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "assignedToUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "assignedToName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "nextFollowUp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lastFollowUpAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "reminderEnabled": {
+          "type": "boolean"
+        },
+        "reminderTime": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "reminderNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "whatsappAutoStatus": {
+          "type": "string",
+          "enum": [
+            "idle",
+            "scheduled",
+            "sent"
+          ]
+        },
+        "campaignName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "notesSummary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "tagIds": {
+          "type": "array",
+          "description": "Up to 10 custom LeadTag IDs assigned to this lead."
+        },
+        "whatsappConsent": {
+          "type": "boolean"
+        },
+        "referredBy": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "followUpCadence": {
+          "type": "string",
+          "enum": [
+            "day_1",
+            "day_3",
+            "day_5",
+            "day_7",
+            "custom"
+          ]
+        },
+        "customerReplyStatus": {
+          "type": "string",
+          "enum": [
+            "awaiting",
+            "replied",
+            "opted_out"
+          ]
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "fullName",
+        "phone",
+        "email",
+        "age",
+        "planName",
+        "coverCrore",
+        "estimatedMonthly",
+        "isNri",
+        "source",
+        "stage",
+        "priority",
+        "assignedToUid",
+        "assignedToName",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeadActivity": {
+      "title": "LeadActivity",
+      "description": "Call, WhatsApp, email, or stage-change activity log linked to a parent Lead document.",
+      "type": "object",
+      "properties": {
+        "leadId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activityType": {
+          "type": "string",
+          "enum": [
+            "call",
+            "whatsapp",
+            "email",
+            "note",
+            "stage_change"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 600
+        },
+        "outcome": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "leadId",
+        "activityType",
+        "summary",
+        "authorUid",
+        "authorName",
+        "createdAt"
+      ]
+    },
+    "AdvisorProfile": {
+      "title": "AdvisorProfile",
+      "description": "CRM advisor or staff profile and active status controlled by CRM administrators.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "advisor",
+            "staff"
+          ]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "territory": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[+0-9\\s\\-()]{8,20}$"
+        },
+        "designation": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "role",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeamInvite": {
+      "title": "TeamInvite",
+      "description": "Pre-authorized team member invitation keyed by lowercase email address.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "advisor",
+            "staff"
+          ]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "territory": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[+0-9\\s\\-()]{8,20}$"
+        },
+        "designation": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "invitedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "invitedByName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "role",
+        "active",
+        "invitedByUid",
+        "invitedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InboundLead": {
+      "title": "InboundLead",
+      "description": "Write-only public website or paid ad lead capture waiting to be synced into the CRM pipeline.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[+0-9\\s\\-()]{8,20}$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "age": {
+          "type": "integer"
+        },
+        "planName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "coverCrore": {
+          "type": "number"
+        },
+        "estimatedMonthly": {
+          "type": "number"
+        },
+        "isNri": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "Hero Estimator",
+            "Plan Explorer",
+            "Calculator",
+            "WhatsApp AI",
+            "Manual Entry",
+            "Header CTA",
+            "Website Form",
+            "Facebook Ads",
+            "Instagram Ads"
+          ]
+        },
+        "campaignName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "notesSummary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "fullName",
+        "phone",
+        "email",
+        "age",
+        "planName",
+        "coverCrore",
+        "estimatedMonthly",
+        "isNri",
+        "source",
+        "createdAt"
+      ]
+    },
+    "EmailTemplate": {
+      "title": "EmailTemplate",
+      "description": "Customizable standardized CRM email template mapped to a pipeline stage or automated follow-up.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "new",
+            "contacted",
+            "kyc_medical",
+            "quote_sent",
+            "issued",
+            "lost",
+            "follow_up"
+          ]
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "body": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "autoFollowUpDays": {
+          "type": "integer"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdByName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "updatedByName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "stage",
+        "subject",
+        "body",
+        "isActive",
+        "autoFollowUpDays",
+        "createdByUid",
+        "createdByName",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CrmFile": {
+      "title": "CrmFile",
+      "description": "CRM file attachment, KYC/proposal document record, or CSV lead import archive linked to a lead or shared as a team resource.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "aadhaar",
+            "pan",
+            "photo",
+            "address_proof",
+            "income_proof",
+            "medical_reports",
+            "policy_copy",
+            "proposal_form",
+            "payment_receipt",
+            "kyc_document",
+            "quote_illustration",
+            "policy_brochure",
+            "lead_import_csv",
+            "medical_form",
+            "other"
+          ]
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "fileSizeBytes": {
+          "type": "integer"
+        },
+        "storageMode": {
+          "type": "string",
+          "enum": [
+            "server_file",
+            "external_link",
+            "inline_text"
+          ]
+        },
+        "fileUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "textContent": {
+          "type": "string",
+          "maxLength": 30000
+        },
+        "leadId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "leadName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "assignedToUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "isTeamResource": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "uploadedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "uploadedByName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "fileName",
+        "category",
+        "mimeType",
+        "fileSizeBytes",
+        "storageMode",
+        "leadId",
+        "leadName",
+        "assignedToUid",
+        "isTeamResource",
+        "uploadedByUid",
+        "uploadedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Policy": {
+      "title": "Policy",
+      "description": "Issued Tata AIA insurance policy record for portfolio tracking, renewal reminders, and official payment receipts.",
+      "type": "object",
+      "properties": {
+        "policyNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "leadId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[+0-9\\s\\-()]{8,20}$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "insuranceCompany": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "planName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "policyTermYears": {
+          "type": "integer"
+        },
+        "premiumPaymentTermYears": {
+          "type": "integer"
+        },
+        "maturityDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "pendingPaymentAmount": {
+          "type": "number"
+        },
+        "sumAssuredCrore": {
+          "type": "number"
+        },
+        "annualPremium": {
+          "type": "number"
+        },
+        "paymentFrequency": {
+          "type": "string",
+          "enum": [
+            "monthly",
+            "quarterly",
+            "half_yearly",
+            "annual"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "grace_period",
+            "lapsed",
+            "matured"
+          ]
+        },
+        "issueDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "nextDueDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lastPaymentDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "nomineeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "nomineeRelation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "commissionEarned": {
+          "type": "number"
+        },
+        "assignedToUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "assignedToName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "policyNumber",
+        "customerName",
+        "phone",
+        "email",
+        "planName",
+        "sumAssuredCrore",
+        "annualPremium",
+        "paymentFrequency",
+        "status",
+        "issueDate",
+        "nextDueDate",
+        "nomineeName",
+        "nomineeRelation",
+        "commissionEarned",
+        "assignedToUid",
+        "assignedToName",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Claim": {
+      "title": "Claim",
+      "description": "Insurance claim service case tracked inside the CRM Claims Desk.",
+      "type": "object",
+      "properties": {
+        "claimNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "policyId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "policyNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "planName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "claimantName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "claimantRelation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "claimantPhone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[+0-9\\s\\-()]{8,20}$"
+        },
+        "claimantEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "claimType": {
+          "type": "string",
+          "enum": [
+            "death",
+            "critical_illness",
+            "maturity",
+            "rider",
+            "express_4hr"
+          ]
+        },
+        "amountClaimed": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "submitted",
+            "under_review",
+            "approved",
+            "settled"
+          ]
+        },
+        "submittedDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "settlementTargetDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "requiredDocsSummary": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "assignedToUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "assignedToName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "claimNumber",
+        "policyNumber",
+        "planName",
+        "customerName",
+        "claimantName",
+        "claimantRelation",
+        "claimantPhone",
+        "claimantEmail",
+        "claimType",
+        "amountClaimed",
+        "status",
+        "submittedDate",
+        "assignedToUid",
+        "assignedToName",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Grievance": {
+      "title": "Grievance",
+      "description": "Policyholder service ticket and IRDAI SLA grievance tracked inside the CRM Service Desk.",
+      "type": "object",
+      "properties": {
+        "ticketNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "policyId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "policyNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[+0-9\\s\\-()]{8,20}$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "billing",
+            "policy_servicing",
+            "nominee_update",
+            "claim_delay",
+            "mis_selling",
+            "portal_access"
+          ]
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 800
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "in_progress",
+            "resolved",
+            "escalated"
+          ]
+        },
+        "slaDueDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "resolutionNotes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "assignedToUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "assignedToName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ticketNumber",
+        "customerName",
+        "phone",
+        "email",
+        "category",
+        "subject",
+        "description",
+        "priority",
+        "status",
+        "slaDueDate",
+        "assignedToUid",
+        "assignedToName",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeadTag": {
+      "title": "LeadTag",
+      "description": "Custom color-coded tag created by CRM advisors or admins for categorizing and filtering leads.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "color": {
+          "type": "string",
+          "enum": [
+            "crimson",
+            "cobalt",
+            "emerald",
+            "amber",
+            "violet",
+            "slate",
+            "teal",
+            "rose"
+          ]
+        },
+        "isTeamTag": {
+          "type": "boolean"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdByName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "color",
+        "isTeamTag",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Full policyholder / prospect demographic, family, nominee, and communication profile.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 20, "pattern": "^[+0-9\\s\\-()]{8,20}$" },
+        "whatsappNumber": { "type": "string", "maxLength": 20 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "dateOfBirth": { "type": "string", "maxLength": 20 },
+        "anniversaryDate": { "type": "string", "maxLength": 20 },
+        "age": { "type": "integer" },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "address": { "type": "string", "maxLength": 240 },
+        "city": { "type": "string", "maxLength": 80 },
+        "occupation": { "type": "string", "maxLength": 100 },
+        "annualIncome": { "type": "number" },
+        "familyDetails": { "type": "string", "maxLength": 400 },
+        "nomineeName": { "type": "string", "maxLength": 100 },
+        "nomineeRelation": { "type": "string", "maxLength": 60 },
+        "previousPoliciesSummary": { "type": "string", "maxLength": 400 },
+        "whatsappConsent": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "assignedToUid": { "type": "string", "maxLength": 128 },
+        "assignedToName": { "type": "string", "maxLength": 100 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fullName",
+        "phone",
+        "email",
+        "assignedToUid",
+        "assignedToName",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InsuranceProduct": {
+      "title": "InsuranceProduct",
+      "description": "Insurance product record across Protection, Life, Savings, Guaranteed, Child, Retirement, ULIP, and Custom categories.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "insuranceCompany": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": {
+          "type": "string",
+          "enum": ["protection", "life", "savings", "guaranteed", "child", "retirement", "investment", "other"]
+        },
+        "uin": { "type": "string", "maxLength": 40 },
+        "entryAge": { "type": "string", "maxLength": 40 },
+        "coverMax": { "type": "string", "maxLength": 60 },
+        "startingPremiumMonthly": { "type": "number" },
+        "policyTermOptions": { "type": "string", "maxLength": 80 },
+        "commissionRatePct": { "type": "number" },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "taxBenefit": { "type": "string", "maxLength": 200 },
+        "highlightsText": { "type": "string", "maxLength": 500 },
+        "nriEligible": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdByName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "insuranceCompany",
+        "category",
+        "startingPremiumMonthly",
+        "isActive",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PolicyPayment": {
+      "title": "PolicyPayment",
+      "description": "Premium payment, receipt, upcoming due, and overdue tracking entry linked to a policy.",
+      "type": "object",
+      "properties": {
+        "receiptNumber": { "type": "string", "minLength": 3, "maxLength": 50 },
+        "policyId": { "type": "string", "maxLength": 128 },
+        "policyNumber": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 20, "pattern": "^[+0-9\\s\\-()]{8,20}$" },
+        "insuranceCompany": { "type": "string", "maxLength": 80 },
+        "planName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "amount": { "type": "number" },
+        "paymentDate": { "type": "string", "maxLength": 40 },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["UPI", "NRE / NetBanking", "Card", "Auto-Debit / NACH", "Cheque"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["paid", "pending", "overdue"]
+        },
+        "notes": { "type": "string", "maxLength": 400 },
+        "assignedToUid": { "type": "string", "maxLength": 128 },
+        "assignedToName": { "type": "string", "maxLength": 100 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "receiptNumber",
+        "policyNumber",
+        "customerName",
+        "phone",
+        "planName",
+        "amount",
+        "dueDate",
+        "paymentMode",
+        "status",
+        "assignedToUid",
+        "assignedToName",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Online or in-person advisory appointment booking and Video KYC consultation slot.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 20, "pattern": "^[+0-9\\s\\-()]{8,20}$" },
+        "email": { "type": "string", "maxLength": 120 },
+        "appointmentDate": { "type": "string", "maxLength": 20 },
+        "appointmentTime": { "type": "string", "maxLength": 20 },
+        "channel": {
+          "type": "string",
+          "enum": ["Video KYC", "Phone Consultation", "Branch Visit", "Home Visit"]
+        },
+        "topic": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "status": {
+          "type": "string",
+          "enum": ["scheduled", "completed", "cancelled"]
+        },
+        "notes": { "type": "string", "maxLength": 400 },
+        "assignedToUid": { "type": "string", "maxLength": 128 },
+        "assignedToName": { "type": "string", "maxLength": 100 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "customerName",
+        "phone",
+        "appointmentDate",
+        "appointmentTime",
+        "channel",
+        "topic",
+        "status",
+        "assignedToUid",
+        "assignedToName",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Security and activity audit log entry recording CRM edits, deletes, exports, and role changes.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "module": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "entityName": { "type": "string", "maxLength": 120 },
+        "details": { "type": "string", "maxLength": 400 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 100 },
+        "actorEmail": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "action",
+        "module",
+        "actorUid",
+        "actorName",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leads/{leadId}": {
+      "schema": {
+        "$ref": "#/entities/Lead"
+      },
+      "description": "Customer insurance leads managed in the REVINSURE CRM pipeline."
+    },
+    "/leads/{leadId}/activities/{activityId}": {
+      "schema": {
+        "$ref": "#/entities/LeadActivity"
+      },
+      "description": "Follow-up activities and audit trail scoped to a parent lead."
+    },
+    "/advisors/{advisorId}": {
+      "schema": {
+        "$ref": "#/entities/AdvisorProfile"
+      },
+      "description": "Authorized CRM advisor accounts and role assignments."
+    },
+    "/team_invites/{inviteId}": {
+      "schema": {
+        "$ref": "#/entities/TeamInvite"
+      },
+      "description": "Pre-approved team member invitations allowing instant advisor/admin/staff onboarding."
+    },
+    "/inbound_leads/{inboundId}": {
+      "schema": {
+        "$ref": "#/entities/InboundLead"
+      },
+      "description": "Write-only intake queue for unauthenticated website quote forms and ad landing pages."
+    },
+    "/email_templates/{templateId}": {
+      "schema": {
+        "$ref": "#/entities/EmailTemplate"
+      },
+      "description": "Customizable standardized email templates for lead stages and automated follow-ups."
+    },
+    "/crm_files/{fileId}": {
+      "schema": {
+        "$ref": "#/entities/CrmFile"
+      },
+      "description": "CRM file attachments, KYC/quote document records, and CSV lead import archives."
+    },
+    "/policies/{policyId}": {
+      "schema": {
+        "$ref": "#/entities/Policy"
+      },
+      "description": "Issued insurance policies managed for renewals, receipts, and Customer 360 views."
+    },
+    "/claims/{claimId}": {
+      "schema": {
+        "$ref": "#/entities/Claim"
+      },
+      "description": "Customer claim assistance cases and settlement workflow tracking."
+    },
+    "/grievances/{grievanceId}": {
+      "schema": {
+        "$ref": "#/entities/Grievance"
+      },
+      "description": "Customer grievance tickets, servicing requests, and IRDAI turnaround tracking."
+    },
+    "/lead_tags/{tagId}": {
+      "schema": {
+        "$ref": "#/entities/LeadTag"
+      },
+      "description": "Custom color-coded lead tags for categorizing and filtering CRM prospects."
+    },
+    "/customers/{customerId}": {
+      "schema": {
+        "$ref": "#/entities/Customer"
+      },
+      "description": "Dedicated Customer Directory records with demographic, family, nominee, and birthday/anniversary tracking."
+    },
+    "/products/{productId}": {
+      "schema": {
+        "$ref": "#/entities/InsuranceProduct"
+      },
+      "description": "All-in-one insurance product catalog across multiple insurers and all 8 product categories."
+    },
+    "/payments/{paymentId}": {
+      "schema": {
+        "$ref": "#/entities/PolicyPayment"
+      },
+      "description": "Premium payment history, pending/overdue premium alerts, and payment receipts."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": {
+        "$ref": "#/entities/Appointment"
+      },
+      "description": "Scheduled online Video KYC and advisory consultation appointments."
+    },
+    "/crm_audit_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/AuditLog"
+      },
+      "description": "CRM security and operational audit trail for admin visibility."
+    }
+  }
+}
