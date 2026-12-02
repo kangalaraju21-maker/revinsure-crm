@@ -36,6 +36,7 @@ import {
   ClaimRecord,
   CrmFileRecord,
   EmailTemplateRecord,
+  formatIstDateInput,
   GrievanceRecord,
   LeadRecord,
   LeadStage,
@@ -150,9 +151,9 @@ export function AllInOneCommandHub({
   const [savingQuickAct, setSavingQuickAct] = useState(false);
 
   const renewalCutoffStr = useMemo(() => {
-    const dt = new Date(`${todayStr}T00:00:00`);
-    dt.setDate(dt.getDate() + 30);
-    return dt.toISOString().slice(0, 10);
+    const dt = new Date(`${todayStr}T12:00:00+05:30`);
+    dt.setUTCDate(dt.getUTCDate() + 30);
+    return formatIstDateInput(dt);
   }, [todayStr]);
 
   // Build Unified Daily Priority Queue across Leads, Policies, Claims & Grievances

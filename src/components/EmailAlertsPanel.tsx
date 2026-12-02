@@ -236,11 +236,14 @@ export function EmailAlertsPanel({
                     <td className="py-3 px-4 text-right whitespace-nowrap tabular-nums">
                       <div className="text-muted-foreground mb-1">
                         {new Date(item.createdAt).toLocaleString('en-IN', {
+                          timeZone: 'Asia/Kolkata',
                           day: '2-digit',
                           month: 'short',
                           hour: '2-digit',
                           minute: '2-digit',
-                        })}
+                          hour12: true,
+                        })}{' '}
+                        IST
                       </div>
                       <div className="inline-flex items-center gap-1.5">
                         {item.status !== 'sent' && (

@@ -122,7 +122,10 @@ import {
   fetchWhatsAppInstantAlertLogs,
   findDuplicateLeads,
   FollowUpCadence,
+  formatIstTimeDisplay,
+  formatIstTimestamp,
   generateAiWhatsAppDraft,
+  getIstTimeInput,
   getTodayDateInput,
   GrievanceRecord,
   groupDuplicateLeads,
@@ -1628,7 +1631,9 @@ export function CrmWorkspace({
     setEditFollowUp(selectedLead.nextFollowUp ?? '');
     setEditLastFollowUp(selectedLead.lastFollowUpAt ?? '');
     setEditReminderEnabled(Boolean(selectedLead.reminderEnabled));
-    setEditReminderTime(selectedLead.reminderTime || '10:00');
+    setEditReminderTime(
+      selectedLead.reminderTime || getIstTimeInput(selectedLead.createdAt)
+    );
     setEditReminderNote(selectedLead.reminderNote ?? '');
     setEditNotes(selectedLead.notesSummary ?? '');
     setEditAssigneeUid(selectedLead.assignedToUid);
@@ -2960,7 +2965,7 @@ export function CrmWorkspace({
           summary: `Completed scheduled follow-up for ${lead.fullName} and scheduled next check-in for ${nextDate}.`,
           nextFollowUp: nextDate,
           reminderEnabled: true,
-          reminderTime: lead.reminderTime || '10:00',
+          reminderTime: lead.reminderTime || getIstTimeInput(lead.createdAt),
           reminderNote: lead.reminderNote || `Follow up on ${lead.planName}`,
         },
         admin
@@ -3019,7 +3024,7 @@ export function CrmWorkspace({
           message: waDraftText,
           nextFollowUp: nextDate,
           reminderEnabled: waAutoScheduleNext ? true : Boolean(lead.reminderEnabled),
-          reminderTime: lead.reminderTime || '10:30',
+          reminderTime: lead.reminderTime || getIstTimeInput(lead.createdAt),
           reminderNote: waAutoScheduleNext
             ? 'Follow up after automated WhatsApp message'
             : lead.reminderNote || '',
@@ -3732,7 +3737,8 @@ export function CrmWorkspace({
               summary: `Sent "${input.template.name}" email template (${input.subject}).`,
               nextFollowUp: nextDate,
               reminderEnabled: true,
-              reminderTime: input.lead.reminderTime || '10:30',
+              reminderTime:
+                input.lead.reminderTime || getIstTimeInput(input.lead.createdAt),
               reminderNote: `Follow up on email: ${input.template.name}`,
             },
             admin
@@ -3785,14 +3791,8 @@ export function CrmWorkspace({
     };
   }, [leads]);
 
-  const formatTimestamp = (ts?: { toDate?: () => Date } | null) => {
-    if (!ts || typeof ts.toDate !== 'function') return 'Just now';
-    return ts.toDate().toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-  };
+  const formatTimestamp = (ts?: { toDate?: () => Date } | null) =>
+    formatIstTimestamp(ts, true);
 
   const getFollowUpStatusLabel = (lead: LeadRecord) => {
     if (!lead.nextFollowUp) return 'Not scheduled';
@@ -6955,7 +6955,10 @@ export function CrmWorkspace({
                                   </div>
                                   <div className="text-muted-foreground">
                                     {lead.reminderEnabled
-                                      ? `Reminder ${lead.reminderTime || '10:00'} · `
+                                      ? `Reminder ${formatIstTimeDisplay(
+                                          lead.reminderTime ||
+                                            getIstTimeInput(lead.createdAt)
+                                        )} · `
                                       : ''}
                                     WA:{' '}
                                     {

@@ -11,6 +11,9 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
+  formatIstTimeDisplay,
+  formatIstTimestamp,
+  getIstTimeInput,
   LeadPriority,
   LeadRecord,
   LeadStage,
@@ -425,15 +428,18 @@ export function LeadKanbanBoard({
                             {lead.reminderEnabled && (
                               <span
                                 className="inline-flex items-center gap-0.5 text-accent tabular-nums shrink-0"
-                                title={
-                                  lead.reminderNote || 'Follow-up reminder active'
-                                }
+                                title={`${lead.reminderNote || 'Follow-up reminder active'} · Added ${formatIstTimestamp(lead.createdAt)}`}
                               >
                                 <BellRing
                                   className="w-3 h-3"
                                   aria-hidden="true"
                                 />
-                                <span>{lead.reminderTime || '10:00'}</span>
+                                <span>
+                                  {formatIstTimeDisplay(
+                                    lead.reminderTime ||
+                                      getIstTimeInput(lead.createdAt)
+                                  )}
+                                </span>
                               </span>
                             )}
                           </div>

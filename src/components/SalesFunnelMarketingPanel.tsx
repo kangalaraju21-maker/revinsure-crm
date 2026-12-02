@@ -21,6 +21,7 @@ import {
 import { AdsFunnelChart } from './AdsFunnelChart';
 import {
   addDaysToDateInput,
+  getIstDateTimeInput,
   LeadRecord,
   upsertOrCreateLeadRecord,
 } from '../services/crmService';
@@ -245,9 +246,9 @@ export function SalesFunnelMarketingPanel({
           stage: 'new',
           leadStatus: 'Interested',
           followUpCadence: 'day_1',
-          nextFollowUp: addDaysToDateInput(0),
+          nextFollowUp: getIstDateTimeInput().date,
           reminderEnabled: true,
-          reminderTime: '10:30',
+          reminderTime: getIstDateTimeInput().time,
           campaignName: 'Pension_Plan_Landing_Funnel',
           notesSummary: 'Auto-captured from Online Pension & Retirement Sales Funnel.',
         }

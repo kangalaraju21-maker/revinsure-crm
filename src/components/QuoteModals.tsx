@@ -7,7 +7,7 @@ import {
   getStoredAdAttribution,
 } from '../services/adAttribution';
 import {
-  getTodayDateInput,
+  getIstDateTimeInput,
   LeadSource,
   submitCrmMemberQuoteLead,
   submitPublicInboundLead,
@@ -110,12 +110,13 @@ export function QuoteModal({
 
     try {
       if (user && user.emailVerified && isCrmMember) {
+        const istNow = getIstDateTimeInput();
         await submitCrmMemberQuoteLead(user, {
           ...commonLeadData,
           priority: (prefill.coverCrore ?? 1) >= 2 || isNri ? 'high' : 'medium',
-          nextFollowUp: getTodayDateInput(),
+          nextFollowUp: istNow.date,
           reminderEnabled: true,
-          reminderTime: '10:30',
+          reminderTime: istNow.time,
         });
       } else {
         await submitPublicInboundLead(commonLeadData);

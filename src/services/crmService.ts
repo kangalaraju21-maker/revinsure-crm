@@ -197,21 +197,126 @@ function sanitizeId(prefix: string): string {
   return `${prefix}_${Date.now()}_${rand}`.replace(/[^a-zA-Z0-9_-]/g, '');
 }
 
+export const IST_TIMEZONE = 'Asia/Kolkata';
+
+export function parseTimestampToDate(
+  input?: Date | string | number | { toDate?: () => Date } | null
+): Date | null {
+  if (!input) return null;
+  if (input instanceof Date) {
+    return Number.isNaN(input.getTime()) ? null : input;
+  }
+  if (
+    typeof input === 'object' &&
+    typeof input.toDate === 'function'
+  ) {
+    const dt = input.toDate();
+    return dt instanceof Date && !Number.isNaN(dt.getTime()) ? dt : null;
+  }
+  if (typeof input === 'string' || typeof input === 'number') {
+    const dt = new Date(input);
+    return Number.isNaN(dt.getTime()) ? null : dt;
+  }
+  return null;
+}
+
+export function formatIstDateInput(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: IST_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const year = parts.find((p) => p.type === 'year')?.value || '2026';
+  const month = parts.find((p) => p.type === 'month')?.value || '01';
+  const day = parts.find((p) => p.type === 'day')?.value || '01';
+  return `${year}-${month}-${day}`;
+}
+
 export function getTodayDateInput(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return formatIstDateInput(new Date());
 }
 
 export function addDaysToDateInput(days: number): string {
-  const target = new Date();
-  target.setDate(target.getDate() + days);
-  const y = target.getFullYear();
-  const m = String(target.getMonth() + 1).padStart(2, '0');
-  const d = String(target.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  const todayIst = getTodayDateInput();
+  const base = new Date(`${todayIst}T12:00:00+05:30`);
+  base.setUTCDate(base.getUTCDate() + days);
+  return formatIstDateInput(base);
+}
+
+export function getIstTimeInput(
+  input?: Date | string | number | { toDate?: () => Date } | null,
+  addMinutes = 0
+): string {
+  const base = parseTimestampToDate(input) || new Date();
+  const target = addMinutes
+    ? new Date(base.getTime() + addMinutes * 60_000)
+    : base;
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: IST_TIMEZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(target);
+  const hour = (parts.find((p) => p.type === 'hour')?.value || '00').replace(
+    '24',
+    '00'
+  );
+  const minute = parts.find((p) => p.type === 'minute')?.value || '00';
+  return `${hour}:${minute}`;
+}
+
+export function getIstDateTimeInput(
+  input?: Date | string | number | { toDate?: () => Date } | null,
+  addMinutes = 0
+): { date: string; time: string } {
+  const base = parseTimestampToDate(input) || new Date();
+  const target = addMinutes
+    ? new Date(base.getTime() + addMinutes * 60_000)
+    : base;
+  return {
+    date: formatIstDateInput(target),
+    time: getIstTimeInput(target),
+  };
+}
+
+export function formatIstTimeDisplay(timeStr?: string | null): string {
+  const raw = (timeStr || '').trim();
+  if (!raw) return '—';
+  const match = raw.match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return raw;
+  const hour24 = Number(match[1]);
+  const minute = match[2];
+  if (Number.isNaN(hour24) || hour24 < 0 || hour24 > 23) return raw;
+  const period = hour24 >= 12 ? 'PM' : 'AM';
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${String(hour12).padStart(2, '0')}:${minute} ${period} IST`;
+}
+
+export function formatIstTimestamp(
+  input?: Date | string | number | { toDate?: () => Date } | null,
+  includeTime = true
+): string {
+  const dt = parseTimestampToDate(input);
+  if (!dt) return 'Just now';
+  if (!includeTime) {
+    return dt.toLocaleDateString('en-IN', {
+      timeZone: IST_TIMEZONE,
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+  const formatted = dt.toLocaleString('en-IN', {
+    timeZone: IST_TIMEZONE,
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return `${formatted} IST`;
 }
 
 export function isBootstrapAdminEmail(email?: string | null): boolean {
@@ -1145,7 +1250,7 @@ export async function completeFollowUpAndScheduleNext(
       lastFollowUpAt: today,
       nextFollowUp: input.nextFollowUp.trim().slice(0, 40),
       reminderEnabled: input.reminderEnabled,
-      reminderTime: (input.reminderTime || '10:00').trim().slice(0, 40),
+      reminderTime: (input.reminderTime || getIstTimeInput()).trim().slice(0, 40),
       reminderNote: (input.reminderNote || '').trim().slice(0, 200),
       ...(input.followUpCadence ? { followUpCadence: input.followUpCadence } : {}),
     },
@@ -2171,9 +2276,9 @@ export async function syncInboundLeadToPipeline(
         source: inbound.source,
         priority: inbound.coverCrore >= 2 || inbound.isNri ? 'high' : 'medium',
         stage: 'new',
-        nextFollowUp: getTodayDateInput(),
+        nextFollowUp: getIstDateTimeInput(inbound.createdAt).date,
         reminderEnabled: true,
-        reminderTime: '10:30',
+        reminderTime: getIstDateTimeInput(inbound.createdAt).time,
         reminderNote: `Follow up on ${inbound.source} inquiry`,
         whatsappConsent: !isOptOut,
         customerReplyStatus: isWhatsApp
@@ -2330,9 +2435,9 @@ export async function fetchAndSyncPublicQuoteLeads(
             source: item.source,
             priority: item.coverCrore >= 2 || item.isNri ? 'high' : 'medium',
             stage: 'new',
-            nextFollowUp: getTodayDateInput(),
+            nextFollowUp: getIstDateTimeInput(item.receivedAt).date,
             reminderEnabled: true,
-            reminderTime: '10:30',
+            reminderTime: getIstDateTimeInput(item.receivedAt).time,
             reminderNote: `Follow up on ${item.source} quote request`,
             campaignName: item.campaignName,
             notesSummary: item.notesSummary,
@@ -2459,9 +2564,9 @@ export async function fetchAndSyncMetaWebhookLeads(
             source: meta.source,
             priority: meta.coverCrore >= 2 || meta.isNri ? 'high' : 'medium',
             stage: 'new',
-            nextFollowUp: getTodayDateInput(),
+            nextFollowUp: getIstDateTimeInput(meta.receivedAt).date,
             reminderEnabled: true,
-            reminderTime: '10:30',
+            reminderTime: getIstDateTimeInput(meta.receivedAt).time,
             reminderNote: `Instant ${meta.source} Lead Form outreach`,
             campaignName: meta.campaignName,
             notesSummary: meta.notesSummary,
@@ -2611,9 +2716,9 @@ export async function fetchAndSyncWhatsAppWebhookLeads(
             source: 'WhatsApp AI',
             priority: item.coverCrore >= 2 || item.isNri ? 'high' : 'medium',
             stage: 'new',
-            nextFollowUp: getTodayDateInput(),
+            nextFollowUp: getIstDateTimeInput(item.receivedAt).date,
             reminderEnabled: true,
-            reminderTime: '10:30',
+            reminderTime: getIstDateTimeInput(item.receivedAt).time,
             reminderNote: 'Follow up on incoming WhatsApp Webhook message',
             whatsappConsent: !item.isOptOut,
             customerReplyStatus: item.isOptOut ? 'opted_out' : 'replied',

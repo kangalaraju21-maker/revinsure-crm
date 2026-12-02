@@ -1914,11 +1914,13 @@ export function WhatsAppAutomationPanel({
                           </div>
                           <div className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
                             {new Date(entry.createdAt).toLocaleString('en-IN', {
+                              timeZone: 'Asia/Kolkata',
                               day: '2-digit',
                               month: 'short',
                               hour: '2-digit',
                               minute: '2-digit',
-                            })}
+                              hour12: true,
+                            })} IST
                           </div>
                         </td>
                         <td className="py-3 px-4 max-w-[300px]">
@@ -2220,12 +2222,14 @@ export function WhatsAppAutomationPanel({
                             .replace(/^WhatsApp sent:\s*/i, '')
                             .replace(/^\[OUTBOUND:[^\]]+\]\s*/, '');
                           const timeLabel = msg.createdAt?.toDate
-                            ? msg.createdAt.toDate().toLocaleString('en-IN', {
+                            ? `${msg.createdAt.toDate().toLocaleString('en-IN', {
+                                timeZone: 'Asia/Kolkata',
                                 day: '2-digit',
                                 month: 'short',
                                 hour: '2-digit',
                                 minute: '2-digit',
-                              })
+                                hour12: true,
+                              })} IST`
                             : 'Logged';
                           return (
                             <div

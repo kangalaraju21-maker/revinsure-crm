@@ -15,6 +15,7 @@ import { INSURANCE_PLANS } from '../data/insuranceData';
 import {
   addDaysToDateInput,
   createCrmFileRecord,
+  getIstTimeInput,
   LeadPriority,
   submitCrmMemberQuoteLead,
 } from '../services/crmService';
@@ -360,7 +361,7 @@ export function CrmCalculatorPanel({
         leadStatus: 'Proposal',
         nextFollowUp: addDaysToDateInput(1),
         reminderEnabled: true,
-        reminderTime: '10:30',
+        reminderTime: getIstTimeInput(),
         reminderNote: `Follow up on ₹${coverCrore} Cr ${planName} proposal (₹${illustration.annual.toLocaleString('en-IN')}/yr)`,
         notesSummary: `Term ${policyTermYears} yrs · PPT ${illustration.effectivePayYears} yrs · ${isSmoker ? 'Smoker' : 'Non-smoker'} · Riders: ${activeRidersList.join(', ') || 'Base'} · Mode: ${paymentMode}`,
       });

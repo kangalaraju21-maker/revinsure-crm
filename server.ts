@@ -709,10 +709,12 @@ async function startServer() {
 
       res.json({
         reply: replyText,
-        timestamp: new Date().toLocaleTimeString('en-IN', {
+        timestamp: `${new Date().toLocaleTimeString('en-IN', {
+          timeZone: 'Asia/Kolkata',
           hour: '2-digit',
           minute: '2-digit',
-        }),
+          hour12: true,
+        })} IST`,
       });
     } catch (err: unknown) {
       const rawMessage =
@@ -3606,7 +3608,12 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
               {
                 text: JSON.stringify({
                   advisor: authUser.displayName,
-                  todayDate: new Date().toISOString().slice(0, 10),
+                  todayDate: new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'Asia/Kolkata',
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                  }).format(new Date()),
                   directive,
                   activeWorkflows: activeWorkflowNames,
                   upcomingWebinarsCount: Number(body.webinarCount || 0),
@@ -3882,7 +3889,12 @@ LIVE_CRM_COMMISSION_SNAPSHOT:
 ${contextJson}
 
 Advisor Signed In: ${authUser.displayName} (${authUser.email})
-Today's Date: ${new Date().toISOString().slice(0, 10)}
+Today's Date: ${new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kolkata',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).format(new Date())}
 
 Guidelines:
 - Ground every metric, plan name, advisor name, and ₹ amount strictly in LIVE_CRM_COMMISSION_SNAPSHOT. If a category has ₹0 or 0 policies yet, state that clearly and use projectedPipelineCommission or productCommissionRates to model realistic scenarios or explain how to reach the advisor's target.
