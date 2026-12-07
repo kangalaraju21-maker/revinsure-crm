@@ -65,6 +65,61 @@ function createGeminiClient(): GoogleGenAI | null {
   });
 }
 
+let cachedLiveAiClient: GoogleGenAI | null = null;
+let cachedLiveAiKey = '';
+
+// Live API (BidiGenerateContent) requires v1beta on @google/genai >= 3.0.0.
+function getLiveGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+    return null;
+  }
+  if (!cachedLiveAiClient || cachedLiveAiKey !== apiKey) {
+    cachedLiveAiKey = apiKey;
+    cachedLiveAiClient = new GoogleGenAI({
+      apiKey,
+      apiVersion: 'v1beta',
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+  }
+  return cachedLiveAiClient;
+}
+
+function extractLiveErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message.trim()) {
+    return err.message.trim();
+  }
+  if (err && typeof err === 'object') {
+    const obj = err as {
+      message?: unknown;
+      reason?: unknown;
+      error?: unknown;
+    };
+    if (typeof obj.message === 'string' && obj.message.trim()) {
+      return obj.message.trim();
+    }
+    if (obj.error instanceof Error && obj.error.message.trim()) {
+      return obj.error.message.trim();
+    }
+    if (
+      obj.error &&
+      typeof obj.error === 'object' &&
+      typeof (obj.error as { message?: unknown }).message === 'string' &&
+      (obj.error as { message: string }).message.trim()
+    ) {
+      return (obj.error as { message: string }).message.trim();
+    }
+    if (typeof obj.reason === 'string' && obj.reason.trim()) {
+      return obj.reason.trim();
+    }
+  }
+  return fallback;
+}
+
 function normalizeHistory(rawHistory: unknown): IncomingHistoryItem[] {
   if (!Array.isArray(rawHistory)) return [];
   const filtered = rawHistory
@@ -3990,7 +4045,7 @@ Guidelines:
     });
   }
 
-  // HTTP server + Gemini 3.8 Live WebSocket Bridge (/api/ai-call/live)
+  // HTTP server + Gemini 4 Live WebSocket Bridge (/api/ai-call/live)
   const httpServer = http.createServer(app);
   const aiCallWss = new WebSocketServer({ noServer: true });
 
@@ -4040,8 +4095,8 @@ Guidelines:
       const allowedVoices = new Set(['Zephyr', 'Kore', 'Puck', 'Charon', 'Fenrir']);
       const voiceName = allowedVoices.has(rawVoice) ? rawVoice : 'Zephyr';
 
-      const ai = createGeminiClient();
-      if (!ai) {
+      const liveAi = getLiveGeminiClient();
+      if (!liveAi) {
         clientWs.send(
           JSON.stringify({
             error: 'GEMINI_API_KEY is not configured in Settings > Secrets.',
@@ -4051,8 +4106,10 @@ Guidelines:
         return;
       }
 
-      let liveSession: Awaited<ReturnType<typeof ai.live.connect>> | null = null;
+      let liveSession: Awaited<ReturnType<typeof liveAi.live.connect>> | null = null;
       let closed = false;
+      let sentReady = false;
+      let sentError = false;
 
       const sendToClient = (payload: Record<string, unknown>) => {
         if (!closed && clientWs.readyState === WebSocket.OPEN) {
@@ -4060,71 +4117,30 @@ Guidelines:
         }
       };
 
-      try {
-        liveSession = await ai.live.connect({
-          model: 'gemini-3.8-live',
-          config: {
-            responseModalities: [Modality.AUDIO],
-            inputAudioTranscription: {},
-            outputAudioTranscription: {},
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName },
-              },
-            },
-            systemInstruction: `You are the REVINSURE AI Voice Call Agent for Tata AIA Life Insurance (www.revinsure.co.in, Advisory Desk of ${authUser.displayName}).
-You are speaking live on a phone consultation with ${leadName} regarding ${planName} (₹${coverCrore} Cr protection).
-NRI status: ${isNri ? 'Yes — highlight 18% GST savings via NRE account and remote Video KYC' : 'Resident Indian — highlight 99.13% Claim Settlement Ratio, 4-Hour Express Claims, and Section 80C/10(10D) tax benefits'}.
-Call Objective: ${goal}.
-Speak naturally in ${language} with warm, crisp, concise conversational turns (2-3 sentences max per turn). Never invent policy numbers or guaranteed ULIP returns.`,
-          },
-          callbacks: {
-            onopen: () => {
-              sendToClient({ ready: true });
-            },
-            onmessage: (message: LiveServerMessage) => {
-              const content = message.serverContent;
-              if (content?.inputTranscription?.text) {
-                sendToClient({ inputTranscript: content.inputTranscription.text });
-              }
-              if (content?.outputTranscription?.text) {
-                sendToClient({ outputTranscript: content.outputTranscription.text });
-              }
-              for (const part of content?.modelTurn?.parts ?? []) {
-                if (part.inlineData?.data) {
-                  sendToClient({ audio: part.inlineData.data });
-                }
-              }
-              if (content?.interrupted) {
-                sendToClient({ interrupted: true });
-              }
-              if (content?.turnComplete) {
-                sendToClient({ turnComplete: true });
-              }
-            },
-            onerror: (err: unknown) => {
-              sendToClient({
-                error:
-                  err instanceof Error
-                    ? err.message
-                    : 'Gemini Live voice session encountered an error.',
-              });
-            },
-            onclose: () => {
-              sendToClient({ closed: true });
-            },
-          },
-        });
-      } catch (err: unknown) {
-        sendToClient({
-          error:
-            err instanceof Error
-              ? err.message
-              : 'Unable to open Gemini Live voice session.',
-        });
-        clientWs.close();
-        return;
-      }
+      const markReady = () => {
+        if (!sentReady && !closed) {
+          sentReady = true;
+          sendToClient({ ready: true });
+        }
+      };
+
+      clientWs.on('close', () => {
+        closed = true;
+        try {
+          liveSession?.close();
+        } catch {
+          // Ignore cleanup error
+        }
+      });
+
+      clientWs.on('error', () => {
+        closed = true;
+        try {
+          liveSession?.close();
+        } catch {
+          // Ignore cleanup error
+        }
+      });
 
       clientWs.on('message', (rawData) => {
         if (!liveSession || closed) return;
@@ -4150,14 +4166,91 @@ Speak naturally in ${language} with warm, crisp, concise conversational turns (2
         }
       });
 
-      clientWs.on('close', () => {
-        closed = true;
-        try {
-          liveSession?.close();
-        } catch {
-          // Ignore cleanup error
+      try {
+        liveSession = await liveAi.live.connect({
+          model: 'gemini-4-live',
+          config: {
+            responseModalities: [Modality.AUDIO],
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName },
+              },
+            },
+            systemInstruction: `You are the REVINSURE AI Voice Call Agent for Tata AIA Life Insurance (www.revinsure.co.in, Advisory Desk of ${authUser.displayName}).
+You are speaking live on a phone consultation with ${leadName} regarding ${planName} (₹${coverCrore} Cr protection).
+NRI status: ${isNri ? 'Yes — highlight 18% GST savings via NRE account and remote Video KYC' : 'Resident Indian — highlight 99.13% Claim Settlement Ratio, 4-Hour Express Claims, and Section 80C/10(10D) tax benefits'}.
+Call Objective: ${goal}.
+Speak naturally in ${language} with warm, crisp, concise conversational turns (2-3 sentences max per turn). Never invent policy numbers or guaranteed ULIP returns.`,
+          },
+          callbacks: {
+            onopen: () => {
+              markReady();
+            },
+            onmessage: (message: LiveServerMessage) => {
+              const content = message.serverContent;
+              if (content?.inputTranscription?.text) {
+                sendToClient({ inputTranscript: content.inputTranscription.text });
+              }
+              if (content?.outputTranscription?.text) {
+                sendToClient({ outputTranscript: content.outputTranscription.text });
+              }
+              for (const part of content?.modelTurn?.parts ?? []) {
+                if (part.inlineData?.data) {
+                  sendToClient({ audio: part.inlineData.data });
+                }
+              }
+              if (content?.interrupted) {
+                sendToClient({ interrupted: true });
+              }
+              if (content?.turnComplete) {
+                sendToClient({ turnComplete: true });
+              }
+            },
+            onerror: (err: unknown) => {
+              const errMsg = extractLiveErrorMessage(
+                err,
+                'Gemini Live voice session encountered an error.'
+              );
+              console.error('[/api/ai-call/live] Upstream error:', errMsg, err);
+              sentError = true;
+              sendToClient({ error: errMsg });
+            },
+            onclose: (closeEvent?: { code?: number; reason?: string }) => {
+              const code = closeEvent?.code;
+              const reason = closeEvent?.reason?.trim();
+              if (!closed && !sentError && code && code !== 1000 && code !== 1005) {
+                const detail = reason
+                  ? `Gemini Live voice session closed (${code}): ${reason}`
+                  : `Gemini Live voice session closed unexpectedly (code ${code}).`;
+                console.error('[/api/ai-call/live] Upstream closed:', detail);
+                sendToClient({ error: detail });
+              }
+              sendToClient({ closed: true });
+            },
+          },
+        });
+
+        if (closed) {
+          try {
+            liveSession.close();
+          } catch {
+            // Ignore cleanup error
+          }
+          return;
         }
-      });
+        markReady();
+      } catch (err: unknown) {
+        const errMsg = extractLiveErrorMessage(
+          err,
+          'Unable to open Gemini Live voice session.'
+        );
+        console.error('[/api/ai-call/live] Connect failed:', errMsg, err);
+        sendToClient({ error: errMsg });
+        clientWs.close();
+        return;
+      }
     }
   );
 

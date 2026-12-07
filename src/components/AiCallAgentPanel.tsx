@@ -38,6 +38,36 @@ interface TranscriptTurn {
   at: string;
 }
 
+function downsampleFloat32To16k(
+  input: Float32Array,
+  inputSampleRate: number
+): Float32Array {
+  if (!inputSampleRate || inputSampleRate === 16000) {
+    return input;
+  }
+  const ratio = inputSampleRate / 16000;
+  const outputLength = Math.max(1, Math.round(input.length / ratio));
+  const result = new Float32Array(outputLength);
+  let offsetResult = 0;
+  let offsetBuffer = 0;
+  while (offsetResult < result.length) {
+    const nextOffsetBuffer = Math.min(
+      input.length,
+      Math.round((offsetResult + 1) * ratio)
+    );
+    let accum = 0;
+    let count = 0;
+    for (let i = offsetBuffer; i < nextOffsetBuffer; i++) {
+      accum += input[i];
+      count += 1;
+    }
+    result[offsetResult] = count > 0 ? accum / count : 0;
+    offsetResult += 1;
+    offsetBuffer = nextOffsetBuffer;
+  }
+  return result;
+}
+
 function float32ToInt16Base64(float32: Float32Array): string {
   const pcm16 = new Int16Array(float32.length);
   for (let i = 0; i < float32.length; i++) {
@@ -203,11 +233,13 @@ export function AiCallAgentPanel({
   const appendTurn = (role: 'agent' | 'prospect', text: string) => {
     const clean = text.trim();
     if (!clean) return;
-    const at = new Date().toLocaleTimeString('en-IN', {
+    const at = `${new Date().toLocaleTimeString('en-IN', {
+      timeZone: 'Asia/Kolkata',
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
-    });
+      hour12: true,
+    })} IST`;
     setTranscript((prev) => {
       const last = prev[prev.length - 1];
       if (last && last.role === role && prev.length > 0) {
@@ -267,6 +299,8 @@ export function AiCallAgentPanel({
 
       const inputCtx = new AudioContext({ sampleRate: 16000 });
       const outputCtx = new AudioContext({ sampleRate: 24000 });
+      await inputCtx.resume();
+      await outputCtx.resume();
       inputAudioCtxRef.current = inputCtx;
       outputAudioCtxRef.current = outputCtx;
       nextPlayTimeRef.current = outputCtx.currentTime;
@@ -287,6 +321,7 @@ export function AiCallAgentPanel({
         `${proto}//${window.location.host}/api/ai-call/live?${params.toString()}`
       );
       wsRef.current = ws;
+      let receivedServerError = false;
 
       ws.onmessage = (event) => {
         try {
@@ -300,6 +335,7 @@ export function AiCallAgentPanel({
           };
 
           if (msg.error) {
+            receivedServerError = true;
             onError(msg.error);
             stopLiveCallResources();
             setCallStatus('ended');
@@ -324,13 +360,20 @@ export function AiCallAgentPanel({
               ) {
                 return;
               }
-              const channelData = audioEvent.inputBuffer.getChannelData(0);
-              const base64 = float32ToInt16Base64(channelData);
+              const rawChannelData = audioEvent.inputBuffer.getChannelData(0);
+              const pcm16k = downsampleFloat32To16k(
+                rawChannelData,
+                inputCtx.sampleRate
+              );
+              const base64 = float32ToInt16Base64(pcm16k);
               wsRef.current.send(JSON.stringify({ audio: base64 }));
             };
 
+            const muteMonitor = inputCtx.createGain();
+            muteMonitor.gain.value = 0;
             micSource.connect(processor);
-            processor.connect(inputCtx.destination);
+            processor.connect(muteMonitor);
+            muteMonitor.connect(inputCtx.destination);
 
             ws.send(
               JSON.stringify({
@@ -367,9 +410,11 @@ export function AiCallAgentPanel({
       };
 
       ws.onerror = () => {
-        onError(
-          'Live voice WebSocket connection failed. You can still use the Text Call Simulator below.'
-        );
+        if (!receivedServerError) {
+          onError(
+            'Live voice WebSocket connection failed. You can still use the Text Call Simulator below.'
+          );
+        }
         stopLiveCallResources();
         setCallStatus('ended');
       };

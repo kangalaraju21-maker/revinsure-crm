@@ -17,9 +17,142 @@ export interface QuotePrefill {
   planName: string;
   coverCrore?: number;
   age?: number;
+  annualIncome?: string;
   isNri?: boolean;
   estimatedMonthly?: number;
   source?: LeadSource;
+}
+
+type QuotePlanTypeKey =
+  | 'term'
+  | 'savings'
+  | 'ulip'
+  | 'child'
+  | 'retirement'
+  | 'nri';
+
+interface QuotePlanOption {
+  name: string;
+  baseMonthly: number;
+  defaultCoverCrore: number;
+  isNriPlan?: boolean;
+}
+
+interface QuotePlanTypeGroup {
+  key: QuotePlanTypeKey;
+  label: string;
+  plans: QuotePlanOption[];
+}
+
+const QUOTE_PLAN_TYPE_GROUPS: QuotePlanTypeGroup[] = [
+  {
+    key: 'term',
+    label: 'Term Insurance',
+    plans: [
+      { name: 'Sampoorna Raksha Supreme', baseMonthly: 488, defaultCoverCrore: 1 },
+      { name: 'Sampoorna Raksha Supreme (TROP)', baseMonthly: 1120, defaultCoverCrore: 1 },
+      { name: 'Shubh Shakti — Term Plan for Women', baseMonthly: 425, defaultCoverCrore: 1 },
+      { name: 'Maha Raksha Supreme', baseMonthly: 950, defaultCoverCrore: 2 },
+      { name: 'Saral Jeevan Bima', baseMonthly: 390, defaultCoverCrore: 0.5 },
+    ],
+  },
+  {
+    key: 'savings',
+    label: 'Savings & Guaranteed Income',
+    plans: [
+      { name: 'Fortune Guarantee Plus', baseMonthly: 4167, defaultCoverCrore: 1 },
+      { name: 'Fortune Guarantee Supreme', baseMonthly: 4500, defaultCoverCrore: 1 },
+      { name: 'Guaranteed Return Insurance Plan (GRIP)', baseMonthly: 4000, defaultCoverCrore: 1 },
+      { name: 'Smart Value Income Plan', baseMonthly: 4500, defaultCoverCrore: 1 },
+      { name: 'Shubh Flexi Income Plan', baseMonthly: 5000, defaultCoverCrore: 1 },
+    ],
+  },
+  {
+    key: 'ulip',
+    label: 'ULIP & Wealth Builder',
+    plans: [
+      { name: 'Param Rakshak IV (Term + ULIP)', baseMonthly: 5000, defaultCoverCrore: 1.5 },
+      { name: 'Fortune Pro ULIP', baseMonthly: 3000, defaultCoverCrore: 1 },
+      { name: 'Shubh Fortune', baseMonthly: 3500, defaultCoverCrore: 1 },
+      { name: 'Param Raksha Life Growth', baseMonthly: 5000, defaultCoverCrore: 1.5 },
+      { name: 'Smart Sampoorna Raksha', baseMonthly: 4000, defaultCoverCrore: 1 },
+    ],
+  },
+  {
+    key: 'child',
+    label: 'Child Education & Future',
+    plans: [
+      { name: 'Smart Value Income Plan (Child Goal)', baseMonthly: 4500, defaultCoverCrore: 1 },
+      { name: 'Fortune Guarantee Plus (Child Education)', baseMonthly: 4167, defaultCoverCrore: 1 },
+      { name: 'Fortune Pro ULIP (Child Future)', baseMonthly: 3000, defaultCoverCrore: 1 },
+    ],
+  },
+  {
+    key: 'retirement',
+    label: 'Retirement & Pension',
+    plans: [
+      { name: 'Smart Annuity Plan', baseMonthly: 8333, defaultCoverCrore: 1 },
+      { name: 'Guaranteed Monthly Income Plan', baseMonthly: 6500, defaultCoverCrore: 1 },
+      { name: 'Saral Pension Plan', baseMonthly: 7500, defaultCoverCrore: 1 },
+      { name: 'Smart Pension Secure', baseMonthly: 8000, defaultCoverCrore: 1 },
+    ],
+  },
+  {
+    key: 'nri',
+    label: 'NRI & Health Protection',
+    plans: [
+      { name: 'NRI Global Term & Wealth Shield', baseMonthly: 414, defaultCoverCrore: 2, isNriPlan: true },
+      { name: 'CritiCare Plus (40 Critical Illnesses)', baseMonthly: 350, defaultCoverCrore: 0.5 },
+      { name: 'Vitality Health & Critical Illness', baseMonthly: 450, defaultCoverCrore: 0.5 },
+      { name: 'Accidental Death & Dismemberment Rider', baseMonthly: 250, defaultCoverCrore: 1 },
+    ],
+  },
+];
+
+const COVER_OPTIONS = [
+  { label: '₹50 Lakh', value: 0.5 },
+  { label: '₹1 Crore', value: 1 },
+  { label: '₹1.5 Crore', value: 1.5 },
+  { label: '₹2 Crore', value: 2 },
+  { label: '₹5 Crore', value: 5 },
+  { label: '₹10 Crore', value: 10 },
+];
+
+const ANNUAL_INCOME_OPTIONS = [
+  'Below ₹5 Lakh / yr',
+  '₹5 – 10 Lakh / yr',
+  '₹10 – 15 Lakh / yr',
+  '₹15 – 25 Lakh / yr',
+  '₹25 – 50 Lakh / yr',
+  '₹50 Lakh – ₹1 Cr / yr',
+  'Above ₹1 Crore / yr',
+];
+
+function inferPlanTypeFromPrefill(prefill: QuotePrefill | null): QuotePlanTypeKey {
+  if (!prefill) return 'term';
+  if (prefill.isNri) return 'nri';
+  const normalized = prefill.planName.toLowerCase();
+  for (const group of QUOTE_PLAN_TYPE_GROUPS) {
+    if (group.plans.some((p) => p.name.toLowerCase() === normalized)) {
+      return group.key;
+    }
+  }
+  if (normalized.includes('ulip') || normalized.includes('param rakshak') || normalized.includes('fortune pro')) {
+    return 'ulip';
+  }
+  if (normalized.includes('annuity') || normalized.includes('pension') || normalized.includes('retirement')) {
+    return 'retirement';
+  }
+  if (normalized.includes('child')) {
+    return 'child';
+  }
+  if (normalized.includes('guarantee') || normalized.includes('income') || normalized.includes('saving')) {
+    return 'savings';
+  }
+  if (normalized.includes('nri') || normalized.includes('health') || normalized.includes('criti')) {
+    return 'nri';
+  }
+  return 'term';
 }
 
 interface QuoteModalProps {
@@ -37,10 +170,22 @@ export function QuoteModal({
   onClose,
   onOpenCrm,
 }: QuoteModalProps) {
+  const initialPlanType = inferPlanTypeFromPrefill(prefill);
+  const [selectedPlanType, setSelectedPlanType] =
+    useState<QuotePlanTypeKey>(initialPlanType);
+  const [selectedPlanName, setSelectedPlanName] = useState(
+    prefill?.planName || 'Sampoorna Raksha Supreme'
+  );
+  const [selectedCoverCrore, setSelectedCoverCrore] = useState<number>(
+    prefill?.coverCrore ?? 1
+  );
   const [fullName, setFullName] = useState(user?.displayName || '');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState(user?.email || '');
   const [age, setAge] = useState(prefill?.age ? String(prefill.age) : '30');
+  const [annualIncome, setAnnualIncome] = useState(
+    prefill?.annualIncome || '₹10 – 15 Lakh / yr'
+  );
   const [isNri, setIsNri] = useState(Boolean(prefill?.isNri));
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -49,6 +194,67 @@ export function QuoteModal({
   const submittingRef = useRef(false);
 
   if (!prefill) return null;
+
+  const activePlanGroup =
+    QUOTE_PLAN_TYPE_GROUPS.find((g) => g.key === selectedPlanType) ||
+    QUOTE_PLAN_TYPE_GROUPS[0];
+  const activePlanOptions = activePlanGroup.plans.some(
+    (p) => p.name === selectedPlanName
+  )
+    ? activePlanGroup.plans
+    : [
+        {
+          name: selectedPlanName,
+          baseMonthly: prefill.estimatedMonthly ?? 488,
+          defaultCoverCrore: selectedCoverCrore,
+        },
+        ...activePlanGroup.plans,
+      ];
+
+  const matchedCatalogPlan = QUOTE_PLAN_TYPE_GROUPS.flatMap((g) => g.plans).find(
+    (p) => p.name === selectedPlanName
+  );
+  const isUnchangedPrefillPlan =
+    selectedPlanName === prefill.planName &&
+    selectedCoverCrore === (prefill.coverCrore ?? 1) &&
+    typeof prefill.estimatedMonthly === 'number';
+  const activeEstimatedMonthly = isUnchangedPrefillPlan
+    ? (prefill.estimatedMonthly as number)
+    : Math.max(
+        250,
+        Math.round(
+          (matchedCatalogPlan?.baseMonthly ?? prefill.estimatedMonthly ?? 488) *
+            (selectedPlanType === 'term' || selectedPlanType === 'nri'
+              ? Math.max(0.5, selectedCoverCrore / (matchedCatalogPlan?.defaultCoverCrore || 1))
+              : 1)
+        )
+      );
+
+  const handlePlanTypeChange = (nextKey: QuotePlanTypeKey) => {
+    setSelectedPlanType(nextKey);
+    const nextGroup =
+      QUOTE_PLAN_TYPE_GROUPS.find((g) => g.key === nextKey) ||
+      QUOTE_PLAN_TYPE_GROUPS[0];
+    const firstPlan = nextGroup.plans[0];
+    if (firstPlan) {
+      setSelectedPlanName(firstPlan.name);
+      setSelectedCoverCrore(firstPlan.defaultCoverCrore);
+      if (firstPlan.isNriPlan) {
+        setIsNri(true);
+      }
+    }
+  };
+
+  const handlePlanNameChange = (nextName: string) => {
+    setSelectedPlanName(nextName);
+    const found = activePlanOptions.find((p) => p.name === nextName);
+    if (found) {
+      setSelectedCoverCrore(found.defaultCoverCrore);
+      if (found.isNriPlan) {
+        setIsNri(true);
+      }
+    }
+  };
 
   const attribution = getStoredAdAttribution();
   const effectiveSource: LeadSource =
@@ -96,14 +302,14 @@ export function QuoteModal({
       phone: cleanPhoneInput,
       email: email.trim(),
       age: ageNum,
-      planName: prefill.planName,
-      coverCrore: prefill.coverCrore ?? 1,
-      estimatedMonthly: prefill.estimatedMonthly ?? 488,
+      planName: selectedPlanName,
+      coverCrore: selectedCoverCrore,
+      estimatedMonthly: activeEstimatedMonthly,
       isNri,
       source: effectiveSource,
       quoteRef: refId,
       campaignName: campaignName || undefined,
-      notesSummary: `Online quote (${refId}) via ${effectiveSource}${
+      notesSummary: `Online quote (${refId}) · Plan Type: ${activePlanGroup.label} · Annual Income: ${annualIncome} · via ${effectiveSource}${
         campaignName ? ` · Campaign: ${campaignName}` : ''
       }.`,
     };
@@ -113,7 +319,7 @@ export function QuoteModal({
         const istNow = getIstDateTimeInput();
         await submitCrmMemberQuoteLead(user, {
           ...commonLeadData,
-          priority: (prefill.coverCrore ?? 1) >= 2 || isNri ? 'high' : 'medium',
+          priority: selectedCoverCrore >= 2 || isNri ? 'high' : 'medium',
           nextFollowUp: istNow.date,
           reminderEnabled: true,
           reminderTime: istNow.time,
@@ -156,7 +362,7 @@ export function QuoteModal({
               id="quote-modal-title"
               className="font-heading text-xl text-foreground mt-0.5"
             >
-              {prefill.planName}
+              {selectedPlanName}
             </h2>
           </div>
           <button
@@ -181,8 +387,8 @@ export function QuoteModal({
             <p className="text-sm text-muted-foreground leading-relaxed">
               Thank you, <strong className="text-foreground">{fullName}</strong>
               . Your personalized quote for{' '}
-              <strong className="text-foreground">{prefill.planName}</strong> has
-              been prepared and sent to{' '}
+              <strong className="text-foreground">{selectedPlanName}</strong> (
+              {activePlanGroup.label}) has been prepared and sent to{' '}
               <strong className="text-foreground">{email}</strong>.
             </p>
             <div className="text-xs font-semibold text-accent tabular-nums">
@@ -218,22 +424,93 @@ export function QuoteModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
-            {prefill.estimatedMonthly && (
-              <div className="bg-muted border border-border rounded-md p-3.5 flex items-center justify-between text-xs sm:text-sm">
+            <div className="space-y-2.5 bg-muted/60 border border-border rounded-md p-3.5">
+              <div>
+                <span className="block text-xs font-semibold text-foreground mb-1.5">
+                  Select Plan Type
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  {QUOTE_PLAN_TYPE_GROUPS.map((group) => {
+                    const active = selectedPlanType === group.key;
+                    return (
+                      <button
+                        key={group.key}
+                        type="button"
+                        onClick={() => handlePlanTypeChange(group.key)}
+                        className={`px-2.5 py-1.5 text-[11px] font-semibold rounded-md border text-left transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-navy text-white border-navy'
+                            : 'bg-background text-foreground border-border hover:border-accent'
+                        }`}
+                      >
+                        {group.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="q-plan-name"
+                    className="block text-xs font-semibold text-foreground mb-1"
+                  >
+                    Tata AIA Plan
+                  </label>
+                  <select
+                    id="q-plan-name"
+                    value={selectedPlanName}
+                    onChange={(e) => handlePlanNameChange(e.target.value)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-background border border-border rounded-md focus:outline-none focus:border-accent"
+                  >
+                    {activePlanOptions.map((plan) => (
+                      <option key={plan.name} value={plan.name}>
+                        {plan.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div>
-                  <span className="text-muted-foreground">Selected Cover: </span>
+                  <label
+                    htmlFor="q-cover"
+                    className="block text-xs font-semibold text-foreground mb-1"
+                  >
+                    Life Cover
+                  </label>
+                  <select
+                    id="q-cover"
+                    value={String(selectedCoverCrore)}
+                    onChange={(e) => setSelectedCoverCrore(Number(e.target.value))}
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-background border border-border rounded-md focus:outline-none focus:border-accent tabular-nums"
+                  >
+                    {COVER_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={String(opt.value)}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="pt-1 border-t border-border/70 flex items-center justify-between text-xs">
+                <div>
+                  <span className="text-muted-foreground">Cover: </span>
                   <strong className="text-foreground tabular-nums">
-                    ₹{prefill.coverCrore ?? 1} Crore
+                    {selectedCoverCrore < 1
+                      ? `₹${Math.round(selectedCoverCrore * 100)} Lakh`
+                      : `₹${selectedCoverCrore} Crore`}
                   </strong>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Est. Premium: </span>
                   <strong className="text-primary tabular-nums">
-                    ₹{prefill.estimatedMonthly.toLocaleString('en-IN')}/mo
+                    ₹{activeEstimatedMonthly.toLocaleString('en-IN')}/mo
                   </strong>
                 </div>
               </div>
-            )}
+            </div>
 
             <div>
               <label
@@ -289,21 +566,47 @@ export function QuoteModal({
               </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="q-email"
-                className="block text-xs font-semibold text-foreground mb-1"
-              >
-                Email Address (for PDF Benefit Illustration)
-              </label>
-              <input
-                id="q-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="rohan.k@example.com"
-                className="w-full px-3.5 py-2.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:border-accent"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="q-annual-income"
+                  className="block text-xs font-semibold text-foreground mb-1"
+                >
+                  Annual Income
+                </label>
+                <select
+                  id="q-annual-income"
+                  value={annualIncome}
+                  onChange={(e) => setAnnualIncome(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:border-accent"
+                >
+                  {!ANNUAL_INCOME_OPTIONS.includes(annualIncome) && (
+                    <option value={annualIncome}>{annualIncome}</option>
+                  )}
+                  {ANNUAL_INCOME_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="q-email"
+                  className="block text-xs font-semibold text-foreground mb-1"
+                >
+                  Email Address (for PDF Illustration)
+                </label>
+                <input
+                  id="q-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="rohan.k@example.com"
+                  className="w-full px-3.5 py-2.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:border-accent"
+                />
+              </div>
             </div>
 
             <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">

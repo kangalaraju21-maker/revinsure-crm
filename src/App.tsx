@@ -160,6 +160,7 @@ export default function App() {
                   planName: summary.planName,
                   coverCrore: summary.coverCrore,
                   age: summary.age,
+                  annualIncome: summary.annualIncome,
                   isNri: summary.isNri,
                   estimatedMonthly: summary.estimatedMonthly,
                   source: 'Calculator',

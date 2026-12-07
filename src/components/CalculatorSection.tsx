@@ -8,6 +8,7 @@ interface CalculatorSectionProps {
     planName: string;
     coverCrore: number;
     age: number;
+    annualIncome: string;
     isNri: boolean;
     estimatedMonthly: number;
   }) => void;
@@ -471,6 +472,7 @@ export function CalculatorSection({
                             (wealthProjection.lifeCover / 10000000).toFixed(2)
                           ),
                     age,
+                    annualIncome: `₹${annualIncomeLakhs} Lakh / yr`,
                     isNri,
                     estimatedMonthly:
                       mode === 'term' ? termBreakdown.monthly : monthlySaving,
