@@ -30,6 +30,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export type CrmTab =
   | 'all_in_one'
@@ -455,6 +456,10 @@ export function CrmSideNav({
           >
             <Shield className="w-4 h-4 text-red-300" aria-hidden="true" />
           </div>
+        )}
+
+        {!isCompact && !hideExitWebsite && (
+          <PWAInstallButton variant="sidebar" />
         )}
 
         <div className={`flex ${isCompact ? 'flex-col gap-1.5' : 'gap-2'}`}>

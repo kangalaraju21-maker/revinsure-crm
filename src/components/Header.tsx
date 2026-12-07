@@ -5,6 +5,7 @@ import {
   NavDropdownItem,
   PlanCategory,
 } from '../data/insuranceData';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
   onSelectCategory: (category: PlanCategory, planId?: string) => void;
@@ -243,6 +244,9 @@ export function Header({
                       </button>
                     </li>
                   </ul>
+                  <div className="pt-2 mt-1 border-t border-border/60">
+                    <PWAInstallButton variant="card" />
+                  </div>
                 </div>
               </div>
             )}
@@ -347,6 +351,9 @@ export function Header({
               >
                 CRM Admin Login
               </button>
+              <div className="pt-2">
+                <PWAInstallButton variant="card" />
+              </div>
             </div>
           </div>
         </div>

@@ -12,7 +12,7 @@ import {
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallButtonProps {
-  variant?: 'header' | 'card';
+  variant?: 'header' | 'card' | 'sidebar';
 }
 
 export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) {
@@ -53,14 +53,24 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
         <button
           type="button"
           onClick={() => void handleInstallClick()}
-          className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-semibold rounded-md border border-navy/25 bg-navy/5 text-navy hover:bg-navy/10 transition-colors cursor-pointer"
+          className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-semibold rounded-md border border-emerald-600/35 bg-emerald-600/10 text-emerald-800 hover:bg-emerald-600/15 transition-colors cursor-pointer"
         >
-          <Smartphone className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+          <Smartphone className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
           <span>
             {isInstalled
-              ? 'Open / Re-install Advisor CRM App'
-              : 'Install ONLY Advisor CRM as App'}
+              ? 'Open / Re-install CRM App'
+              : 'Install CRM App (Advisor Only)'}
           </span>
+        </button>
+      ) : variant === 'sidebar' ? (
+        <button
+          type="button"
+          onClick={() => void handleInstallClick()}
+          title="Install Advisor CRM App"
+          className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-md bg-emerald-600 text-white hover:bg-emerald-500 transition-colors cursor-pointer"
+        >
+          <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>Install CRM App</span>
         </button>
       ) : (
         <button
@@ -68,11 +78,12 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
           onClick={() => void handleInstallClick()}
           aria-label="Install Advisor CRM App"
           title="Install ONLY the Advisor CRM as a standalone Mobile / Desktop App"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md border border-emerald-400/40 bg-emerald-500/15 text-emerald-100 hover:bg-emerald-500/25 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md bg-emerald-600 text-white hover:bg-emerald-500 shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
-          <Download className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+          <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span className="sm:hidden">Install App</span>
           <span className="hidden sm:inline">
-            {isInstalled ? 'CRM App' : 'Install CRM App'}
+            {isInstalled ? 'Install / Open CRM App' : 'Install CRM App'}
           </span>
         </button>
       )}
