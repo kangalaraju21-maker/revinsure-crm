@@ -213,11 +213,14 @@ export function Header({
                         }}
                         className="w-full text-left px-3 py-2.5 rounded-md hover:bg-muted transition-colors duration-150 cursor-pointer"
                       >
-                        <div className="text-sm font-semibold text-navy">
-                          Advisor CRM Login
+                        <div className="text-sm font-semibold text-navy flex items-center justify-between gap-2">
+                          <span>Advisor CRM Login</span>
+                          <span className="text-[10px] font-mono font-bold text-primary">
+                            App (/crm)
+                          </span>
                         </div>
                         <div className="text-xs text-muted-foreground mt-0.5 leading-snug">
-                          Quotes, policy issuance, commission &amp; client pipeline.
+                          Quotes, policy issuance, commission &amp; installable CRM app.
                         </div>
                       </button>
                     </li>
@@ -332,7 +335,7 @@ export function Header({
                 }}
                 className="w-full text-left py-2 text-sm font-semibold text-primary cursor-pointer"
               >
-                Advisor CRM Login
+                Advisor CRM Login (App /crm)
               </button>
               <button
                 type="button"

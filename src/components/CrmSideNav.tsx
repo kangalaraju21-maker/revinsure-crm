@@ -89,6 +89,7 @@ interface CrmSideNavProps {
   onCloseMobile: () => void;
   onExitCrm: () => void;
   onSignOut: () => void;
+  hideExitWebsite?: boolean;
 }
 
 interface NavItemDef {
@@ -119,6 +120,7 @@ export function CrmSideNav({
   onCloseMobile,
   onExitCrm,
   onSignOut,
+  hideExitWebsite = false,
 }: CrmSideNavProps) {
   const navGroups: NavGroupDef[] = [
     {
@@ -456,16 +458,18 @@ export function CrmSideNav({
         )}
 
         <div className={`flex ${isCompact ? 'flex-col gap-1.5' : 'gap-2'}`}>
-          <button
-            type="button"
-            onClick={onExitCrm}
-            title="Back to Public Website"
-            aria-label="Back to Public Website"
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md border border-white/15 bg-white/5 text-white hover:bg-white/10 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            {!isCompact && <span>Website</span>}
-          </button>
+          {!hideExitWebsite && (
+            <button
+              type="button"
+              onClick={onExitCrm}
+              title="Back to Public Website"
+              aria-label="Back to Public Website"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md border border-white/15 bg-white/5 text-white hover:bg-white/10 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              {!isCompact && <span>Website</span>}
+            </button>
+          )}
           <button
             type="button"
             onClick={onSignOut}

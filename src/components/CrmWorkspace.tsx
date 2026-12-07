@@ -63,6 +63,8 @@ import { ReportsAnalyticsPanel } from './ReportsAnalyticsPanel';
 import { SalesFunnelMarketingPanel } from './SalesFunnelMarketingPanel';
 import { WebinarsMeetPanel } from './WebinarsMeetPanel';
 import { WhatsAppAutomationPanel } from './WhatsAppAutomationPanel';
+import { PWAInstallButton } from './PWAInstallButton';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 import {
   CrmWorkspaceSettings,
   loadCrmSettings,
@@ -407,10 +409,44 @@ export function CrmWorkspace({
   );
   const migratedPlaceholderKeysRef = useRef<Set<string>>(new Set());
 
+  const { isStandalone } = usePWAInstall();
   const [workspaceSettings, setWorkspaceSettings] = useState<CrmWorkspaceSettings>(
     () => loadCrmSettings()
   );
-  const [activeTab, setActiveTab] = useState<CrmTab>('all_in_one');
+  const [activeTab, setActiveTab] = useState<CrmTab>(() => {
+    if (typeof window !== 'undefined') {
+      const requestedTab = new URLSearchParams(window.location.search).get('tab');
+      const allowedTabs: CrmTab[] = [
+        'all_in_one',
+        'dashboard',
+        'pipeline',
+        'customers',
+        'policies',
+        'payments',
+        'commission_chat',
+        'products',
+        'calculator',
+        'claims',
+        'followups',
+        'calendar',
+        'whatsapp',
+        'webinars',
+        'workflows',
+        'ai_call',
+        'ads',
+        'reports',
+        'emails',
+        'templates',
+        'files',
+        'team',
+        'settings',
+      ];
+      if (requestedTab && allowedTabs.includes(requestedTab as CrmTab)) {
+        return requestedTab as CrmTab;
+      }
+    }
+    return 'all_in_one';
+  });
   const [sideNavCollapsed, setSideNavCollapsed] = useState(
     () => loadCrmSettings().compactSidebarByDefault
   );
@@ -3410,7 +3446,10 @@ export function CrmWorkspace({
   };
 
   const handleCopyCrmInviteLink = async (portal: CrmPortalRole = 'advisor') => {
-    const link = `${window.location.origin}/?crm=1&portal=${portal}`;
+    const link =
+      portal === 'advisor'
+        ? `${window.location.origin}/crm`
+        : `${window.location.origin}/crm?portal=${portal}`;
     try {
       await navigator.clipboard.writeText(link);
       setCopiedInviteLink(true);
@@ -3817,14 +3856,16 @@ export function CrmWorkspace({
               <Menu className="w-4 h-4" aria-hidden="true" />
             </button>
           )}
-          <button
-            type="button"
-            onClick={onExitCrm}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Back to Website</span>
-          </button>
+          {!isStandalone && (
+            <button
+              type="button"
+              onClick={onExitCrm}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Back to Website</span>
+            </button>
+          )}
           <div className="text-sm font-semibold text-white truncate">
             <span className="text-white/70">REVINSURE / </span>
             <span>Advisor CRM Workspace</span>
@@ -3832,6 +3873,7 @@ export function CrmWorkspace({
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
+          <PWAInstallButton variant="header" />
           {user && (
             <>
               <button
@@ -4146,6 +4188,8 @@ export function CrmWorkspace({
               </span>
             </button>
 
+            <PWAInstallButton variant="card" />
+
             <p className="text-xs text-muted-foreground leading-relaxed">
               Verified Google Identity login enforced by Firestore Security Rules.
               If your email is not pre-authorized yet, signing in automatically submits
@@ -4218,6 +4262,7 @@ export function CrmWorkspace({
             onCloseMobile={() => setMobileSideNavOpen(false)}
             onExitCrm={onExitCrm}
             onSignOut={() => void signOutUser()}
+            hideExitWebsite={isStandalone}
           />
 
           {/* Main Workspace Canvas */}

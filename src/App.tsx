@@ -26,13 +26,29 @@ import {
 } from './components/QuoteModals';
 import { WhatsAppWidget } from './components/WhatsAppWidget';
 import { CrmWorkspace } from './components/CrmWorkspace';
+import { OfflineIndicator } from './components/OfflineIndicator';
+
+function shouldLaunchCrmOnLoad(): boolean {
+  if (typeof window === 'undefined') return false;
+  const pathname = window.location.pathname.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    nav.standalone === true;
+
+  return (
+    isStandalone ||
+    pathname === '/crm' ||
+    pathname.startsWith('/crm/') ||
+    params.get('crm') === '1' ||
+    params.get('app') === 'crm'
+  );
+}
 
 export default function App() {
   const [viewMode, setViewMode] = useState<'website' | 'crm'>(() =>
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('crm') === '1'
-      ? 'crm'
-      : 'website'
+    shouldLaunchCrmOnLoad() ? 'crm' : 'website'
   );
   const [crmPortal, setCrmPortal] = useState<'staff' | 'advisor' | 'admin'>(() => {
     if (typeof window === 'undefined') return 'advisor';
@@ -80,9 +96,28 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.title =
+      viewMode === 'crm'
+        ? 'Revinsure Advisor CRM'
+        : 'REVINSURE — Life Insurance Advisory | Term, ULIP & Retirement';
+  }, [viewMode]);
+
   const openCrmPortal = (portal: 'staff' | 'advisor' | 'admin' = 'advisor') => {
     setCrmPortal(portal);
     setViewMode('crm');
+    if (typeof window !== 'undefined' && window.location.pathname !== '/crm') {
+      const url = portal === 'advisor' ? '/crm' : `/crm?portal=${portal}`;
+      window.history.replaceState({}, '', url);
+    }
+  };
+
+  const handleExitCrm = () => {
+    setViewMode('website');
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/crm')) {
+      window.history.replaceState({}, '', '/');
+    }
   };
 
   const handleSelectCategory = (category: PlanCategory, planId?: string) => {
@@ -104,12 +139,13 @@ export default function App() {
 
   return (
     <ErrorBoundary>
+      <OfflineIndicator />
       {viewMode === 'crm' ? (
         <CrmWorkspace
           user={user}
           authReady={authReady}
           initialPortal={crmPortal}
-          onExitCrm={() => setViewMode('website')}
+          onExitCrm={handleExitCrm}
         />
       ) : (
         <div className="min-h-screen flex flex-col bg-background text-foreground">
