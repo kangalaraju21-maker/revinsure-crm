@@ -733,18 +733,34 @@ export function AiCallAgentPanel({
             </div>
 
             {voiceProvider === 'sarvam' && (
-              <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-foreground">
                   Sarvam AI Subscription Key (API Key)
                 </label>
-                <input
-                  type="text"
-                  value={sarvamApiKey}
-                  onChange={(e) => setSarvamApiKey(e.target.value)}
-                  placeholder="Enter your Sarvam AI API subscription key..."
-                  className="w-full px-3 py-2 text-xs bg-background border border-border rounded-md font-mono"
-                />
-                <p className="text-[10px] text-muted-foreground mt-1">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={sarvamApiKey}
+                    onChange={(e) => setSarvamApiKey(e.target.value)}
+                    placeholder="Enter your Sarvam AI API subscription key..."
+                    className="flex-1 px-3 py-2 text-xs bg-background border border-border rounded-md font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      try {
+                        localStorage.setItem('revinsure_sarvam_api_key', sarvamApiKey.trim());
+                        onNotify('Sarvam AI API Key saved successfully.');
+                      } catch {
+                        onError('Unable to save API key to browser storage.');
+                      }
+                    }}
+                    className="px-3 py-2 text-xs font-semibold rounded-md bg-navy text-navy-foreground hover:opacity-95 cursor-pointer whitespace-nowrap"
+                  >
+                    Save Key
+                  </button>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
                   Connects to Sarvam Bulbul TTS real-time WebSocket for Indian language voice synthesis.
                 </p>
               </div>
