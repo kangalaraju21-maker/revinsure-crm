@@ -30,7 +30,8 @@ interface AiCallAgentPanelProps {
   onAudit?: (action: string, entityName?: string, details?: string) => void;
 }
 
-type VoiceOption = 'Zephyr' | 'Kore' | 'Puck' | 'Charon' | 'Fenrir';
+type VoiceProvider = 'gemini' | 'sarvam';
+type VoiceOption = 'Zephyr' | 'Kore' | 'Puck' | 'Charon' | 'Fenrir' | 'Meera' | 'Anbu';
 
 interface TranscriptTurn {
   role: 'agent' | 'prospect';
@@ -132,6 +133,24 @@ export function AiCallAgentPanel({
   const [customName, setCustomName] = useState('Rajesh Sharma');
   const [customPhone, setCustomPhone] = useState('+91 98200 12345');
   const [customPlan, setCustomPlan] = useState('Sampoorna Raksha Supreme');
+  const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>('gemini');
+  const [sarvamApiKey, setSarvamApiKey] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('revinsure_sarvam_api_key') || '';
+    }
+    return '';
+  });
+
+  useEffect(() => {
+    try {
+      if (sarvamApiKey.trim()) {
+        localStorage.setItem('revinsure_sarvam_api_key', sarvamApiKey.trim());
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }, [sarvamApiKey]);
+
   const [voiceName, setVoiceName] = useState<VoiceOption>('Zephyr');
   const [language, setLanguage] = useState('English');
   const [callGoal, setCallGoal] = useState(
@@ -674,19 +693,24 @@ export function AiCallAgentPanel({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-foreground mb-1">
-                  AI Voice Persona
+                  Voice Engine
                 </label>
                 <select
-                  value={voiceName}
-                  onChange={(e) => setVoiceName(e.target.value as VoiceOption)}
+                  value={voiceProvider}
+                  onChange={(e) => {
+                    const prov = e.target.value as VoiceProvider;
+                    setVoiceProvider(prov);
+                    if (prov === 'sarvam') {
+                      setVoiceName('Meera');
+                    } else {
+                      setVoiceName('Zephyr');
+                    }
+                  }}
                   disabled={callStatus === 'live' || callStatus === 'connecting'}
                   className="w-full px-3 py-2 text-xs bg-background border border-border rounded-md"
                 >
-                  <option value="Zephyr">Zephyr (Warm Advisor)</option>
-                  <option value="Kore">Kore (Clear Executive)</option>
-                  <option value="Puck">Puck (Energetic)</option>
-                  <option value="Charon">Charon (Deep Calm)</option>
-                  <option value="Fenrir">Fenrir (Confident)</option>
+                  <option value="gemini">Gemini Live (Voice AI)</option>
+                  <option value="sarvam">Sarvam AI (Bulbul TTS)</option>
                 </select>
               </div>
 
@@ -706,6 +730,51 @@ export function AiCallAgentPanel({
                   <option value="Hinglish">Hinglish</option>
                 </select>
               </div>
+            </div>
+
+            {voiceProvider === 'sarvam' && (
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1">
+                  Sarvam AI Subscription Key (API Key)
+                </label>
+                <input
+                  type="text"
+                  value={sarvamApiKey}
+                  onChange={(e) => setSarvamApiKey(e.target.value)}
+                  placeholder="Enter your Sarvam AI API subscription key..."
+                  className="w-full px-3 py-2 text-xs bg-background border border-border rounded-md font-mono"
+                />
+                <p className="text-[10px] text-muted-foreground mt-1">
+                  Connects to Sarvam Bulbul TTS real-time WebSocket for Indian language voice synthesis.
+                </p>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-foreground mb-1">
+                {voiceProvider === 'sarvam' ? 'Sarvam Voice Speaker' : 'AI Voice Persona'}
+              </label>
+              <select
+                value={voiceName}
+                onChange={(e) => setVoiceName(e.target.value as VoiceOption)}
+                disabled={callStatus === 'live' || callStatus === 'connecting'}
+                className="w-full px-3 py-2 text-xs bg-background border border-border rounded-md"
+              >
+                {voiceProvider === 'sarvam' ? (
+                  <>
+                    <option value="Meera">Meera (Warm Indic Voice)</option>
+                    <option value="Anbu">Anbu (Clear Professional)</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="Zephyr">Zephyr (Warm Advisor)</option>
+                    <option value="Kore">Kore (Clear Executive)</option>
+                    <option value="Puck">Puck (Energetic)</option>
+                    <option value="Charon">Charon (Deep Calm)</option>
+                    <option value="Fenrir">Fenrir (Confident)</option>
+                  </>
+                )}
+              </select>
             </div>
 
             <div>
