@@ -140,6 +140,7 @@ export function AiCallAgentPanel({
     }
     return '';
   });
+  const [savedSarvamKey, setSavedSarvamKey] = useState(false);
 
   useEffect(() => {
     try {
@@ -734,14 +735,25 @@ export function AiCallAgentPanel({
 
             {voiceProvider === 'sarvam' && (
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-foreground">
-                  Sarvam AI Subscription Key (API Key)
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-foreground">
+                    Sarvam AI Subscription Key (API Key)
+                  </label>
+                  {savedSarvamKey && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-success">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+                      <span>Key Saved Successfully</span>
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
                     value={sarvamApiKey}
-                    onChange={(e) => setSarvamApiKey(e.target.value)}
+                    onChange={(e) => {
+                      setSarvamApiKey(e.target.value);
+                      setSavedSarvamKey(false);
+                    }}
                     placeholder="Enter your Sarvam AI API subscription key..."
                     className="flex-1 px-3 py-2 text-xs bg-background border border-border rounded-md font-mono"
                   />
@@ -750,14 +762,16 @@ export function AiCallAgentPanel({
                     onClick={() => {
                       try {
                         localStorage.setItem('revinsure_sarvam_api_key', sarvamApiKey.trim());
+                        setSavedSarvamKey(true);
                         onNotify('Sarvam AI API Key saved successfully.');
                       } catch {
                         onError('Unable to save API key to browser storage.');
                       }
                     }}
-                    className="px-3 py-2 text-xs font-semibold rounded-md bg-navy text-navy-foreground hover:opacity-95 cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md bg-success text-success-foreground hover:opacity-95 cursor-pointer whitespace-nowrap"
                   >
-                    Save Key
+                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Save Key</span>
                   </button>
                 </div>
                 <p className="text-[10px] text-muted-foreground">
