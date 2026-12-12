@@ -1511,6 +1511,14 @@ export function CrmWorkspace({
           }
           if (syncedCount > 0) {
             const latest = syncedLeads[0];
+            if (latest) {
+              speakLeadAnnouncement(
+                latest.fullName,
+                latest.planName,
+                latest.coverCrore,
+                latest.source
+              );
+            }
             setCrmNotice(
               syncedCount === 1 && latest
                 ? `New ${latest.source} quote captured: ${latest.fullName}.`
@@ -1519,6 +1527,12 @@ export function CrmWorkspace({
             const assignedName =
               user.displayName || user.email?.split('@')[0] || 'Advisor';
             for (const synced of syncedLeads) {
+              speakLeadAnnouncement(
+                synced.fullName,
+                synced.planName,
+                synced.coverCrore,
+                synced.source
+              );
               void dispatchLeadEmailAlert(user, {
                 eventType: 'lead_assigned',
                 leadId: synced.id,
