@@ -64,6 +64,10 @@ import { SalesFunnelMarketingPanel } from './SalesFunnelMarketingPanel';
 import { WebinarsMeetPanel } from './WebinarsMeetPanel';
 import { WhatsAppAutomationPanel } from './WhatsAppAutomationPanel';
 import { PWAInstallButton } from './PWAInstallButton';
+import {
+  useVoiceAnnouncements,
+  VoiceAnnouncementToggle,
+} from './VoiceAnnouncementToggle';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import {
   CrmWorkspaceSettings,
@@ -410,6 +414,8 @@ export function CrmWorkspace({
   const migratedPlaceholderKeysRef = useRef<Set<string>>(new Set());
 
   const { isStandalone } = usePWAInstall();
+  const { voiceEnabled, setVoiceEnabled, speakLeadAnnouncement } =
+    useVoiceAnnouncements();
   const [workspaceSettings, setWorkspaceSettings] = useState<CrmWorkspaceSettings>(
     () => loadCrmSettings()
   );
@@ -1440,6 +1446,12 @@ export function CrmWorkspace({
                       : `New ${item.source} lead captured: ${item.fullName}.`
                   );
                   if (!deduplicated) {
+                    speakLeadAnnouncement(
+                      item.fullName,
+                      item.planName,
+                      item.coverCrore,
+                      item.source
+                    );
                     const assignedName =
                       user.displayName || user.email?.split('@')[0] || 'Admin';
                     void dispatchLeadEmailAlert(user, {
@@ -3873,6 +3885,10 @@ export function CrmWorkspace({
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
+          <VoiceAnnouncementToggle
+            enabled={voiceEnabled}
+            onToggle={setVoiceEnabled}
+          />
           <PWAInstallButton variant="header" />
           {user && (
             <>
